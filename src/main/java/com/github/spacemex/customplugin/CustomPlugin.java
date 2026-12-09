@@ -8,6 +8,8 @@ import com.github.spacemex.customplugin.compat.vault.PermissionHook;
 import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
+import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
+import com.github.spacemex.customplugin.feature.jobs.listener.JobsEconomyListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
@@ -44,6 +46,7 @@ public final class CustomPlugin extends JavaPlugin {
         try {
             initializeDatabase();
             initializeJobs();
+            registerJobListeners();
             registerCommands();
         } catch (SQLException | RuntimeException e) {
             getLogger().log(Level.SEVERE, "Failed to initialize CustomPlugin", e);
@@ -162,6 +165,16 @@ public final class CustomPlugin extends JavaPlugin {
 
         command.setExecutor(jobCommands);
         command.setTabCompleter(jobCommands);
+    }
+
+    private void registerJobListeners() {
+        var pluginManager = getServer().getPluginManager();
+
+        pluginManager.registerEvents(new JobNotificationListener(this, jobsService), this);
+
+        if (getEconomyHook() != null) {
+            pluginManager.registerEvents(new JobsEconomyListener(this), this);
+        }
     }
 
     public JobsService getJobsService() {

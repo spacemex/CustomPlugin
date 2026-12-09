@@ -2,6 +2,7 @@ package com.github.spacemex.customplugin.feature.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.JobProgress;
 import com.github.spacemex.customplugin.api.jobs.PlayerJobProfile;
+import com.github.spacemex.customplugin.api.jobs.event.JobProfileLoadedEvent;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
@@ -63,6 +64,8 @@ final class JobsProfileStore {
     }
 
     void poll() {
+        List<PlayerJobProfile> loadedProfiles = new ArrayList<>();
+
         var iterator = pendingLoads.entrySet().iterator();
 
         while (iterator.hasNext()) {
@@ -75,7 +78,10 @@ final class JobsProfileStore {
             if (!future.isDone()) continue;
 
             try {
-                profiles.put(playerId, future.join());
+                PlayerJobProfile profile = future.join();
+
+                profiles.put(playerId, profile);
+                loadedProfiles.add(profile);
             } catch (CompletionException e) {
                 plugin.getLogger().log(Level.WARNING, "Failed to load job profile: " + playerId, e.getCause());
             }
@@ -84,6 +90,10 @@ final class JobsProfileStore {
         }
 
         finishSave();
+
+        for (PlayerJobProfile profile : loadedProfiles) {
+            plugin.getServer().getPluginManager().callEvent(new JobProfileLoadedEvent(profile));
+        }
     }
 
     void flush() {

@@ -4,7 +4,6 @@ import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRegistry;
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRule;
 import com.github.spacemex.customplugin.api.jobs.action.JobActionType;
-
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
@@ -15,11 +14,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -106,8 +101,7 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
 
                 if (experience == 0) continue;
 
-                jobsService.awardExperience(player, jobId, experience);
-
+                jobsService.awardExperience(player, jobId, experience, action.type().id());
             } catch (RuntimeException e) {
                 plugin.getLogger().log(Level.WARNING, "Failed to process action " + action.type().id() + " for job " + jobId, e);
             }
@@ -190,7 +184,8 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
             throw new IllegalArgumentException("Action already registered: " + type.id());
         }
 
-        Listener listener = new Listener() {};
+        Listener listener = new Listener() {
+        };
 
         RegisteredAction registered = new RegisteredAction(owner, type, listener, new LinkedHashMap<>());
 
@@ -211,5 +206,7 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         actions.put(type.id(), registered);
     }
 
-    private record RegisteredAction(Plugin owner, JobActionType<?> type, Listener listener, Map<NamespacedKey, JobActionRule<Event>> rules) {}
+    private record RegisteredAction(Plugin owner, JobActionType<?> type, Listener listener,
+                                    Map<NamespacedKey, JobActionRule<Event>> rules) {
+    }
 }

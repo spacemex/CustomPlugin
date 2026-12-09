@@ -3,6 +3,18 @@ jobs:
   default-limit: 1
   # Enable default jobs provided with this plugin.
   enable-builtin: true
+
+  notifications:
+    experience: true
+    level-up: true
+    level-up-sound: true
+
+  rewards:
+    economy:
+      enabled: false
+      money-per-xp: 0.10
+      level-up-bouns: 5.0
+
 anti-cheese:
   mobs:
     allow-unknown: true

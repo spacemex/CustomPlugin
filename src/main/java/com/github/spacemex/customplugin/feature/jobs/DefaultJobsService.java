@@ -1,7 +1,12 @@
 package com.github.spacemex.customplugin.feature.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.*;
+import com.github.spacemex.customplugin.api.jobs.event.JobExperienceGainEvent;
+import com.github.spacemex.customplugin.api.jobs.event.JobJoinEvent;
+import com.github.spacemex.customplugin.api.jobs.event.JobLeaveEvent;
+import com.github.spacemex.customplugin.api.jobs.event.JobLevelUpEvent;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -138,9 +143,14 @@ public final class DefaultJobsService implements JobsService, Listener {
             return JoinJobResult.LIMIT_REACHED;
         }
 
+        boolean rejoining = profile.hasJob(id);
+
         JobProgress progress = profile.getProgress(id).map(previous -> previous.withActive(true)).orElseGet(JobProgress::create);
 
         profiles.put(playerId, id, progress);
+
+        Bukkit.getPluginManager().callEvent(new JobJoinEvent(playerId, id, progress, rejoining));
+
         return JoinJobResult.SUCCESS;
     }
 
@@ -152,13 +162,21 @@ public final class DefaultJobsService implements JobsService, Listener {
 
         if (progress == null || !progress.active()) return false;
 
-        profiles.put(playerId, id, progress.withActive(false));
+        JobProgress updated = progress.withActive(false);
+
+        profiles.put(playerId, id, updated);
+
+        Bukkit.getPluginManager().callEvent(new JobLeaveEvent(playerId, id, updated));
 
         return true;
     }
 
     @Override
     public Optional<ExperienceGain> awardExperience(Player player, NamespacedKey id, long amount) {
+        return awardExperience(player, id, amount, null);
+    }
+
+    Optional<ExperienceGain> awardExperience(Player player, NamespacedKey id, long amount, NamespacedKey actionId) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Experience amount must be positive");
         }
@@ -174,12 +192,20 @@ public final class DefaultJobsService implements JobsService, Listener {
         JobProgress progress = getProfile(playerId).getProgress(id).orElse(null);
 
         if (progress == null || !progress.active()) return Optional.empty();
-
         if (job.isMaxLevel(progress.level())) return Optional.empty();
 
         ExperienceGain result = JobProgression.award(playerId, job, progress, amount);
 
-        profiles.put(playerId,id,result.current());
+        profiles.put(playerId, id, result.current());
+
+        var pluginManager = Bukkit.getPluginManager();
+
+        pluginManager.callEvent(new JobExperienceGainEvent(result, actionId));
+
+        if (result.hasLeveledUp()) {
+            pluginManager.callEvent(new JobLevelUpEvent(result));
+        }
+
         return Optional.of(result);
     }
 
