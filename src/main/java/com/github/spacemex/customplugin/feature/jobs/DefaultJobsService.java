@@ -178,6 +178,8 @@ public final class DefaultJobsService implements JobsService, Listener {
         if (job.isMaxLevel(progress.level())) return Optional.empty();
 
         ExperienceGain result = JobProgression.award(playerId, job, progress, amount);
+
+        profiles.put(playerId,id,result.current());
         return Optional.of(result);
     }
 
