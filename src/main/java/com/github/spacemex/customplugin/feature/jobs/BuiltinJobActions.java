@@ -5,9 +5,12 @@ import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTrack
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -26,5 +29,7 @@ public final class BuiltinJobActions {
         registry.registerAction(plugin, JobActions.BLOCK_HARVEST, PlayerHarvestBlockEvent::getPlayer);
         registry.registerAction(plugin, JobActions.FURNACE_EXTRACT, FurnaceExtractEvent::getPlayer);
         registry.registerAction(plugin, JobActions.ITEM_ENCHANT, EnchantItemEvent::getEnchanter);
+        registry.registerAction(plugin, JobActions.ITEM_CRAFT, e -> e.getView().getPlayer() instanceof Player player ? player : null);
+        registry.registerAction(plugin, JobActions.ENTITY_CONSUME, PlayerItemConsumeEvent::getPlayer);
     }
 }

@@ -8,9 +8,12 @@ import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTameEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 
 import java.util.Objects;
@@ -29,6 +32,8 @@ public final class JobActions {
     public static final JobActionType<PlayerHarvestBlockEvent> BLOCK_HARVEST;
     public static final JobActionType<FurnaceExtractEvent> FURNACE_EXTRACT;
     public static final JobActionType<EnchantItemEvent> ITEM_ENCHANT;
+    public static final JobActionType<CraftItemEvent> ITEM_CRAFT;
+    public static final JobActionType<PlayerItemConsumeEvent> ENTITY_CONSUME;
 
     private static <E extends Event> JobActionType<E> create(String path, Class<E> eventType) {
         NamespacedKey id = Objects.requireNonNull(NamespacedKey.fromString("customplugin:" + path));
@@ -46,5 +51,7 @@ public final class JobActions {
         BLOCK_HARVEST = create("block_harvest", PlayerHarvestBlockEvent.class);
         FURNACE_EXTRACT = create("furnace_extract", FurnaceExtractEvent.class);
         ITEM_ENCHANT = create("item_enchant", EnchantItemEvent.class);
+        ITEM_CRAFT = create("item_craft", CraftItemEvent.class);
+        ENTITY_CONSUME = create("entity_consume", PlayerItemConsumeEvent.class);
     }
 }
