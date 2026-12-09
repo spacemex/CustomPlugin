@@ -13,7 +13,7 @@ public record JobProgress(int level, long experience, boolean active) {
     }
 
     public static JobProgress create() {
-        return new JobProgress(1, 0L, false);
+        return new JobProgress(1, 0L, true);
     }
 
     public JobProgress withActive(boolean active) {
@@ -21,6 +21,6 @@ public record JobProgress(int level, long experience, boolean active) {
     }
 
     public JobProgress withProgress(int level, long experience) {
-        return new JobProgress(level, experience, false);
+        return new JobProgress(level, experience, active);
     }
 }
