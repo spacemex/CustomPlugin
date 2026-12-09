@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.api.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRegistry;
+import com.github.spacemex.customplugin.api.jobs.reward.JobRewardRegistry;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -58,6 +59,8 @@ public interface JobsService {
      * Already loaded or pending profiles are ignored.
      */
     void requestProfileLoad(UUID playerId);
+
+    JobRewardRegistry rewards();
 
     default boolean isProfileLoaded(Player player) {
         return isProfileLoaded(player.getUniqueId());

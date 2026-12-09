@@ -1,5 +1,6 @@
 package com.github.spacemex.customplugin.api.jobs.action;
 
+import com.github.spacemex.customplugin.api.jobs.reward.JobRewardRule;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -30,4 +31,6 @@ public interface JobActionRegistry {
     boolean isRegistered(NamespacedKey actionId);
 
     Collection<JobActionType<?>> getActions();
+
+    <E extends Event> void registerRewardRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type, JobRewardRule<E> rule);
 }

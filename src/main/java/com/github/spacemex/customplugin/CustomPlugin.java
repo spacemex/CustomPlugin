@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin;
 
 import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.command.job.JobCommands;
 import com.github.spacemex.customplugin.compat.vault.ChatHook;
 import com.github.spacemex.customplugin.compat.vault.EconomyHook;
@@ -9,9 +10,9 @@ import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
-import com.github.spacemex.customplugin.feature.jobs.listener.JobsEconomyListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
+import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import com.github.spacemex.customplugin.storage.DatabaseService;
 import org.bukkit.plugin.ServicePriority;
@@ -103,6 +104,8 @@ public final class CustomPlugin extends JavaPlugin {
 
         jobsService = new DefaultJobsService(this, defaultLimit, repository);
 
+        registerBuiltinRewards();
+
         repository.initialize();
 
         var pluginManager = getServer().getPluginManager();
@@ -126,6 +129,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         getLogger().info("Registered " + jobsService.getJobs().size() + " job(s).");
         getLogger().info("Registered " + jobsService.actions().getActions().size() + " job action(s).");
+        getLogger().info("Registered " + jobsService.rewards().getTypes().size() + " job reward type(s).");
     }
 
     private void shutdownJobs() {
@@ -168,12 +172,17 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerJobListeners() {
-        var pluginManager = getServer().getPluginManager();
+        getServer().getPluginManager().registerEvents(
+                new JobNotificationListener(this, jobsService),
+                this
+        );
+    }
 
-        pluginManager.registerEvents(new JobNotificationListener(this, jobsService), this);
-
+    private void registerBuiltinRewards() {
         if (getEconomyHook() != null) {
-            pluginManager.registerEvents(new JobsEconomyListener(this), this);
+            jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this));
+        } else {
+            jobsService.rewards().register(this, JobRewards.MONEY, (context, amount) -> {});
         }
     }
 

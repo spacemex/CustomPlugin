@@ -1,33 +1,161 @@
+# ==========================================================
+# CustomPlugin Configuration
+# ==========================================================
+
 jobs:
-  # Maximum jobs a player can be in at once. configurable with permissions node i.e... customplugin.jobs.limit.10
+
+  # Default maximum number of active jobs per player.
+  #
+  # Can be overridden using permissions:
+  # customplugin.jobs.limit.5
+  # customplugin.jobs.limit.10
+  # customplugin.jobs.limit.unlimited
   default-limit: 1
-  # Enable default jobs provided with this plugin.
+
+  # Enable the built-in jobs provided by CustomPlugin.
+  # Third-party plugins can still register their own jobs.
   enable-builtin: true
 
+  # --------------------------------------------------------
+  # Notifications
+  # --------------------------------------------------------
   notifications:
+
+    # Display experience gains in the player's action bar.
     experience: true
+
+    # Display a chat message when a player levels up.
     level-up: true
+
+    # Play a sound when a player levels up.
     level-up-sound: true
 
+  # --------------------------------------------------------
+  # Rewards
+  # --------------------------------------------------------
   rewards:
+
+    # Global experience multiplier.
+    experience-multiplier: 1.0
+
+    # Requires Vault and a compatible economy provider.
     economy:
+
+      # Enable monetary rewards for job actions.
       enabled: false
+
+      # Amount of money awarded per base experience point
+      # for legacy job action rules.
       money-per-xp: 0.10
-      level-up-bouns: 5.0
+
+      # Global monetary reward multiplier.
+      multiplier: 1.0
+
+      # Additional money awarded for each level gained.
+      level-up-bonus: 5.0
+
+    # ------------------------------------------------------
+    # Permission Bonuses
+    # ------------------------------------------------------
+    # The highest applicable multiplier is used.
+    # Permission bonuses do not stack with each other.
+    #
+    # Custom permission nodes can also be added here.
+
+    permission-bonuses:
+
+      - permission: customplugin.jobs.bonus.vip
+        experience-multiplier: 1.25
+        money-multiplier: 1.5
+
+      - permission: customplugin.jobs.bonus.premium
+        experience-multiplier: 1.5
+        money-multiplier: 2.0
+
+      - permission: customplugin.jobs.bonus.elite
+        experience-multiplier: 2.0
+        money-multiplier: 3.0
+
+    # ------------------------------------------------------
+    # Job and Action Overrides
+    # ------------------------------------------------------
+    # Override global reward settings for specific jobs
+    # or actions.
+    #
+    # Supported properties:
+    #   job
+    #   action
+    #   experience-multiplier
+    #   money-multiplier
+    #   money-per-xp
+    #   level-up-bonus
+    #
+    # Overrides are evaluated from top to bottom.
+    # Later matching entries take precedence.
+    #
+    # Examples:
+    #
+    # overrides:
+    #   - job: "customplugin:miner"
+    #     money-per-xp: 0.25
+    #     level-up-bonus: 10.0
+    #
+    #   - job: "customplugin:farmer"
+    #     experience-multiplier: 1.5
+    #
+    #   - job: "customplugin:rancher"
+    #     action: "customplugin:entity_breed"
+    #     experience-multiplier: 2.0
+    #
+    #   - action: "customplugin:fish_catch"
+    #     money-multiplier: 2.0
+
+    overrides: []
+
+# ==========================================================
+# Anti-Exploit Protection
+# ==========================================================
 
 anti-cheese:
+
   mobs:
+
+    # Allow rewards for mobs without a recorded spawn reason.
+    # Useful for existing mobs spawned before installation.
     allow-unknown: true
-    blocked-spawn-reasons: []
+
+    # Mobs spawned through these methods will not qualify
+    # for Hunter job rewards.
+    blocked-spawn-reasons:
+      - SPAWNER
+      - SPAWNER_EGG
+      - TRIAL_SPAWNER
+      - CUSTOM
+      - COMMAND
+      - SLIME_SPLIT
+      - NETHER_PORTAL
+
+# ==========================================================
+# Database
+# ==========================================================
 
 database:
-  # Supported: SQLITE, MYSQL, MARIADB
+
+  # Supported database types:
+  # SQLITE, MYSQL, MARIADB
   type: SQLITE
 
+  # Remote database configuration.
+  # Only used when MYSQL or MARIADB is selected.
   mysql:
+
     url: "jdbc:mariadb://localhost:3306/customplugin?connectTimeout=5000&socketTimeout=10000"
+
     username: "customplugin"
     password: "change-me"
+
+    # Maximum number of database connections.
     pool-size: 4
 
-  autosave-interval-seconds: 30
+  # Interval between automatic database saves, in seconds.
+  autosave-interval: 30

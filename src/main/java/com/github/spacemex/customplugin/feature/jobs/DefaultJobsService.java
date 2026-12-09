@@ -26,9 +26,11 @@ public final class DefaultJobsService implements JobsService, Listener {
 
     private final JobPermissions permissions;
     private final DefaultJobActionRegistry actionRegistry;
+    private final DefaultJobRewardRegistry rewardRegistry;
 
     public DefaultJobsService(Plugin plugin, int defaultLimit, JobRepository repository) {
         this.permissions = new JobPermissions(defaultLimit);
+        this.rewardRegistry = new DefaultJobRewardRegistry();
         this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
         this.profiles = new JobsProfileStore(plugin, repository);
     }
@@ -45,6 +47,7 @@ public final class DefaultJobsService implements JobsService, Listener {
 
     public void shutdown() {
         actionRegistry.shutdown();
+        rewardRegistry.shutdown();
         profiles.shutdown();
         jobs.clear();
     }
@@ -227,6 +230,11 @@ public final class DefaultJobsService implements JobsService, Listener {
         profiles.flush();
     }
 
+    @Override
+    public DefaultJobRewardRegistry rewards() {
+        return rewardRegistry;
+    }
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         requestProfileLoad(event.getPlayer().getUniqueId());
@@ -239,11 +247,10 @@ public final class DefaultJobsService implements JobsService, Listener {
 
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
-        Plugin plugin = event.getPlugin();
-
-        unregisterJobs(plugin);
-
-        actionRegistry.unregisterActions(plugin);
+        Plugin owner = event.getPlugin();
+        unregisterJobs(owner);
+        actionRegistry.unregisterActions(owner);
+        rewardRegistry.unregisterAll(owner);
     }
 
     private record RegisteredJob(Plugin owner, Job job) {
