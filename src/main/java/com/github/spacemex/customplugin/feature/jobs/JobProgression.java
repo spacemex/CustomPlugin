@@ -1,0 +1,49 @@
+package com.github.spacemex.customplugin.feature.jobs;
+
+import com.github.spacemex.customplugin.api.jobs.ExperienceGain;
+import com.github.spacemex.customplugin.api.jobs.Job;
+import com.github.spacemex.customplugin.api.jobs.JobProgress;
+
+import java.util.UUID;
+
+final class JobProgression {
+
+    private JobProgression() {}
+
+    static ExperienceGain award(UUID playerId, Job job, JobProgress progress, long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Experience amount must be positive");
+        }
+
+        int level = progress.level();
+        long experience = progress.experience();
+        long remaining = amount;
+
+        while (remaining > 0 && !job.isMaxLevel(level)) {
+            long required = job.getRequiredExperience(level);
+
+            if (experience >= required) {
+                throw new IllegalStateException("Invalid stored experience for job " + job.id());
+            }
+
+            long needed = required - experience;
+
+            if (remaining < needed) {
+                experience += remaining;
+                remaining = 0;
+            } else {
+                remaining -= needed;
+                experience = 0;
+                level++;
+            }
+        }
+
+        if (job.isMaxLevel(level)) {
+            experience = 0;
+        }
+
+        JobProgress updated = progress.withProgress(level, experience);
+
+        return new ExperienceGain(playerId, job.id(), progress, updated, amount - remaining);
+    }
+}

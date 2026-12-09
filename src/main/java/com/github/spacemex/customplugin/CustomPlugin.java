@@ -1,0 +1,194 @@
+package com.github.spacemex.customplugin;
+
+import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.command.job.JobCommands;
+import com.github.spacemex.customplugin.compat.vault.ChatHook;
+import com.github.spacemex.customplugin.compat.vault.EconomyHook;
+import com.github.spacemex.customplugin.compat.vault.PermissionHook;
+import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
+import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
+import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
+import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
+import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
+import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
+import com.github.spacemex.customplugin.storage.DatabaseService;
+import org.bukkit.plugin.ServicePriority;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.sql.SQLException;
+import java.util.Objects;
+import java.util.logging.Level;
+
+public final class CustomPlugin extends JavaPlugin {
+
+    private EconomyHook economyHook;
+    private PermissionHook permissionHook;
+    private ChatHook chatHook;
+
+    private DefaultJobsService jobsService;
+
+    private PlacedBlockTracker placedBlockTracker;
+    private MobSpawnTracker mobSpawnTracker;
+
+    private DatabaseService databaseService;
+
+    private BukkitTask profilePollingTask;
+    private BukkitTask profileAutosaveTask;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        initializeHooks();
+
+        try {
+            initializeDatabase();
+            initializeJobs();
+            registerCommands();
+        } catch (SQLException | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Failed to initialize CustomPlugin", e);
+            getServer().getPluginManager().disablePlugin(this);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        try {
+            shutdownJobs();
+        } finally {
+            try {
+                shutdownDatabase();
+            } catch (Exception e) {
+                getLogger().log(Level.SEVERE, "Failed to close database connection", e.getCause());
+            }
+
+            economyHook = null;
+            permissionHook = null;
+            chatHook = null;
+        }
+    }
+
+    private void initializeHooks() {
+        if (!getServer().getPluginManager().isPluginEnabled("Vault")) {
+            getLogger().info("Vault unavailable. Vault integrations disabled.");
+            return;
+        }
+
+        economyHook = new EconomyHook(this);
+        permissionHook = new PermissionHook(this);
+        chatHook = new ChatHook(this);
+
+        getLogger().info("Vault integration initialized.");
+    }
+
+    private void initializeDatabase() throws SQLException {
+        databaseService = new DatabaseService(this);
+
+        getLogger().info("Initialized database: " + databaseService.getType());
+    }
+
+    private void initializeJobs() throws SQLException {
+        JobRepository repository = new JobRepository(databaseService);
+
+        int defaultLimit = getConfig().getInt("jobs.default-limit", 1);
+
+        placedBlockTracker = new PlacedBlockTracker(this);
+        mobSpawnTracker = new MobSpawnTracker(this,
+                getConfig().getStringList("anti-cheese.mobs.blocked-spawn-reasons"),
+                getConfig().getBoolean("anti-cheese.mobs.allow-unknown", true)
+        );
+
+        jobsService = new DefaultJobsService(this, defaultLimit, repository);
+
+        repository.initialize();
+
+        var pluginManager = getServer().getPluginManager();
+
+        pluginManager.registerEvents(placedBlockTracker, this);
+        pluginManager.registerEvents(mobSpawnTracker, this);
+        pluginManager.registerEvents(jobsService, this);
+
+        BuiltinJobActions.register(this, jobsService.actions(), placedBlockTracker);
+        BuiltinJobs.register(this, jobsService, placedBlockTracker, mobSpawnTracker);
+
+        getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
+
+        var scheduler = getServer().getScheduler();
+
+        profilePollingTask = scheduler.runTaskTimer(this, jobsService::pollProfiles, 1L, 1L);
+        long autosaveInterval = Math.max(1L, getConfig().getLong("database.autosave-interval", 30L) * 20L);
+        profileAutosaveTask = scheduler.runTaskTimer(this, jobsService::saveProfiles, autosaveInterval, autosaveInterval);
+
+        getServer().getServicesManager().register(JobsService.class, jobsService, this, ServicePriority.Normal);
+
+        getLogger().info("Registered " + jobsService.getJobs().size() + " job(s).");
+        getLogger().info("Registered " + jobsService.actions().getActions().size() + " job action(s).");
+    }
+
+    private void shutdownJobs() {
+        if (profilePollingTask != null) {
+            profilePollingTask.cancel();
+            profilePollingTask = null;
+        }
+
+        if (profileAutosaveTask != null) {
+            profileAutosaveTask.cancel();
+            profileAutosaveTask = null;
+        }
+
+        if (jobsService != null) {
+            getServer().getServicesManager().unregister(JobsService.class, jobsService);
+            jobsService.shutdown();
+            jobsService = null;
+        }
+
+        placedBlockTracker = null;
+        mobSpawnTracker = null;
+    }
+
+    private void shutdownDatabase() throws Exception {
+        if (databaseService == null) return;
+
+        databaseService.close();
+        databaseService = null;
+
+        getLogger().info("Database connection pool closed.");
+    }
+
+    private void registerCommands() {
+        JobCommands jobCommands = new JobCommands(jobsService);
+
+        var command = Objects.requireNonNull(getCommand("jobs"));
+
+        command.setExecutor(jobCommands);
+        command.setTabCompleter(jobCommands);
+    }
+
+    public JobsService getJobsService() {
+        return jobsService;
+    }
+
+    public boolean hasEconomy() {
+        return economyHook != null && economyHook.isAvailable();
+    }
+
+    public boolean hasPermissions() {
+        return permissionHook != null && permissionHook.isAvailable();
+    }
+
+    public boolean hasChat() {
+        return chatHook != null && chatHook.isAvailable();
+    }
+
+    public EconomyHook getEconomyHook() {
+        return economyHook;
+    }
+
+    public PermissionHook getPermissionHook() {
+        return permissionHook;
+    }
+
+    public ChatHook getChatHook() {
+        return chatHook;
+    }
+}

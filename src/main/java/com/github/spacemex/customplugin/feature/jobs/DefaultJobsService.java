@@ -1,0 +1,223 @@
+package com.github.spacemex.customplugin.feature.jobs;
+
+import com.github.spacemex.customplugin.api.jobs.*;
+import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.Plugin;
+
+import java.util.*;
+
+public final class DefaultJobsService implements JobsService, Listener {
+
+    private final Map<NamespacedKey, RegisteredJob> jobs = new LinkedHashMap<>();
+
+    private final JobsProfileStore profiles;
+
+    private final JobPermissions permissions;
+    private final DefaultJobActionRegistry actionRegistry;
+
+    public DefaultJobsService(Plugin plugin, int defaultLimit, JobRepository repository) {
+        this.permissions = new JobPermissions(defaultLimit);
+        this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
+        this.profiles = new JobsProfileStore(plugin, repository);
+    }
+
+    @Override
+    public DefaultJobActionRegistry actions() {
+        return actionRegistry;
+    }
+
+    boolean ownsJob(Plugin owner, NamespacedKey id) {
+        RegisteredJob registered = jobs.get(id);
+        return registered != null && registered.owner() == owner;
+    }
+
+    public void shutdown() {
+        actionRegistry.shutdown();
+        profiles.shutdown();
+        jobs.clear();
+    }
+
+    @Override
+    public void registerJob(Plugin owner, Job job) {
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(job);
+
+        if (jobs.containsKey(job.id())) {
+            throw new IllegalArgumentException("Job already registered: " + job.id());
+        }
+
+        if (job.id().toString().length() > 255) {
+            throw new IllegalArgumentException("Job identifier exceeds 255 characters: " + job.id());
+        }
+
+        jobs.put(job.id(), new RegisteredJob(owner, job));
+    }
+
+    @Override
+    public boolean unregisterJob(Plugin owner, NamespacedKey id) {
+        if (!ownsJob(owner, id)) return false;
+
+        actionRegistry.removeJob(id);
+        jobs.remove(id);
+        return true;
+    }
+
+    @Override
+    public void unregisterJobs(Plugin owner) {
+        jobs.values().removeIf(registered -> {
+            if (registered.owner() != owner) return false;
+
+            actionRegistry.removeJob(registered.job().id());
+            return true;
+        });
+    }
+
+    @Override
+    public Optional<Job> getJob(NamespacedKey id) {
+        return Optional.ofNullable(jobs.get(id)).map(RegisteredJob::job);
+    }
+
+    @Override
+    public Collection<Job> getJobs() {
+        return jobs.values().stream().map(RegisteredJob::job).toList();
+    }
+
+    @Override
+    public boolean isRegistered(NamespacedKey id) {
+        return jobs.containsKey(id);
+    }
+
+    @Override
+    public int getJobLimit(Player player) {
+        return permissions.getJobLimit(player);
+    }
+
+    @Override
+    public boolean canAccessJob(Player player, Job job) {
+        return permissions.canAccessJob(player, job);
+    }
+
+    @Override
+    public PlayerJobProfile getProfile(UUID playerId) {
+        return profiles.getProfile(playerId);
+    }
+
+    @Override
+    public JoinJobResult joinJob(Player player, NamespacedKey id) {
+        UUID playerId = player.getUniqueId();
+
+        if (!isProfileLoaded(playerId)) {
+            requestProfileLoad(playerId);
+            return JoinJobResult.PROFILE_NOT_LOADED;
+        }
+
+        Job job = getJob(id).orElse(null);
+
+        if (job == null) {
+            return JoinJobResult.JOB_NOT_FOUND;
+        }
+
+        PlayerJobProfile profile = getProfile(playerId);
+
+        if (profile.isActive(id)) {
+            return JoinJobResult.ALREADY_JOINED;
+        }
+
+        if (!canAccessJob(player, job)) {
+            return JoinJobResult.NO_PERMISSION;
+        }
+
+        if (!canJoinMoreJobs(player)) {
+            return JoinJobResult.LIMIT_REACHED;
+        }
+
+        JobProgress progress = profile.getProgress(id).map(previous -> previous.withActive(true)).orElseGet(JobProgress::create);
+
+        profiles.put(playerId, id, progress);
+        return JoinJobResult.SUCCESS;
+    }
+
+    @Override
+    public boolean leaveJob(UUID playerId, NamespacedKey id) {
+        if (!isProfileLoaded(playerId)) return false;
+
+        JobProgress progress = getProfile(playerId).getProgress(id).orElse(null);
+
+        if (progress == null || !progress.active()) return false;
+
+        profiles.put(playerId, id, progress.withActive(false));
+
+        return true;
+    }
+
+    @Override
+    public Optional<ExperienceGain> awardExperience(Player player, NamespacedKey id, long amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Experience amount must be positive");
+        }
+
+        UUID playerId = player.getUniqueId();
+
+        if (!isProfileLoaded(playerId)) return Optional.empty();
+
+        Job job = getJob(id).orElse(null);
+
+        if (job == null || !canAccessJob(player, job)) return Optional.empty();
+
+        JobProgress progress = getProfile(playerId).getProgress(id).orElse(null);
+
+        if (progress == null || !progress.active()) return Optional.empty();
+
+        if (job.isMaxLevel(progress.level())) return Optional.empty();
+
+        ExperienceGain result = JobProgression.award(playerId, job, progress, amount);
+        return Optional.of(result);
+    }
+
+    @Override
+    public boolean isProfileLoaded(UUID playerId) {
+        return profiles.isLoaded(playerId);
+    }
+
+    @Override
+    public void requestProfileLoad(UUID playerId) {
+        profiles.requestLoad(playerId);
+    }
+
+    public void pollProfiles() {
+        profiles.poll();
+    }
+
+    public void saveProfiles() {
+        profiles.flush();
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        requestProfileLoad(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        saveProfiles();
+    }
+
+    @EventHandler
+    public void onPluginDisable(PluginDisableEvent event) {
+        Plugin plugin = event.getPlugin();
+
+        unregisterJobs(plugin);
+
+        actionRegistry.unregisterActions(plugin);
+    }
+
+    private record RegisteredJob(Plugin owner, Job job) {
+    }
+}

@@ -1,0 +1,21 @@
+jobs:
+  # Maximum jobs a player can be in at once. configurable with permissions node i.e... customplugin.jobs.limit.10
+  default-limit: 1
+  # Enable default jobs provided with this plugin.
+  enable-builtin: true
+anti-cheese:
+  mobs:
+    allow-unknown: true
+    blocked-spawn-reasons: []
+
+database:
+  # Supported: SQLITE, MYSQL, MARIADB
+  type: SQLITE
+
+  mysql:
+    url: "jdbc:mariadb://localhost:3306/customplugin?connectTimeout=5000&socketTimeout=10000"
+    username: "customplugin"
+    password: "change-me"
+    pool-size: 4
+
+  autosave-interval-seconds: 30

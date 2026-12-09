@@ -1,0 +1,66 @@
+name: CustomPlugin
+main: com.github.spacemex.customplugin.CustomPlugin
+version: '${plugin_version}'
+api-version: '${minecraft_version}'
+author: "Space_Mex"
+description: A Custom Plugin For My Server
+softdepend:
+  - Vault
+
+libraries:
+  - com.zaxxer:HikariCP:7.1.0
+  - org.xerial:sqlite-jdbc:3.54.1.0
+  - org.mariadb.jdbc:mariadb-java-client:4.0.0
+
+commands:
+  jobs:
+    description: Manage your jobs.
+    usage: /jobs <list|join|leave|info|profile>
+    permission: customplugin.command.jobs
+    aliases: [job]
+
+permissions:
+  customplugin.command.jobs:
+    description: Allows players to use the jobs command.
+    default: true
+
+  customplugin.*:
+    description: Full control and unrestricted access to the plugin
+    default: false
+
+  customplugin.jobs.limit.unlimited:
+    description: Allows unlimited active jobs
+    default: false
+
+  customplugin.jobs.miner:
+    description: Allows access to Miner
+    default: true
+
+  customplugin.jobs.lumberjack:
+    description: Allows access to Lumberjack
+    default: true
+
+  customplugin.jobs.excavator:
+    description: Allows access to Excavator
+    default: true
+
+  customplugin.jobs.farmer:
+    description: Allows access to Farmer
+    default: true
+
+  customplugin.jobs.hunter:
+    description: Allows access to Hunter
+    default: true
+
+  customplugin.jobs.fisherman:
+    description: Allows access to Fisherman
+    default: true
+
+  customplugin.jobs.builder:
+    description: Allows access to Builder
+    default: true
+
+  customplugin.jobs.rancher:
+    description: Allows access to Rancher
+    default: true
+
