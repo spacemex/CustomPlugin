@@ -86,12 +86,8 @@ public final class DefaultJobConditionRegistry implements JobConditionRegistry {
         return ((context, event) -> {
             requireMainThread();
 
-            if (conditions.get(conditionId) != registered) {
-                return false;
-            }
-
-            if (!registered.owner().isEnabled()) {
-                return false;
+            if (conditions.get(conditionId) != registered || !registered.owner().isEnabled()) {
+                throw new IllegalStateException("Condition is no longer available: " + conditionId);
             }
 
             if (!context.actionId().equals(action.id())) {

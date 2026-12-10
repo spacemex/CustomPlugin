@@ -1,7 +1,6 @@
 package com.github.spacemex.customplugin.feature.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.reward.*;
-
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
@@ -11,25 +10,38 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 public final class DefaultJobRewardRegistry implements JobRewardRegistry {
 
     private final Map<NamespacedKey, RegisteredReward> rewards = new LinkedHashMap<>();
 
     @Override
-    public <T> void register(Plugin owner, JobRewardType<T> type, JobRewardHandler<T> handler) {
+    public <T> void register(Plugin owner, JobRewardType<T> type, JobRewardHandler<T> handler,
+                             JobRewardDeserializer<T> deserializer) {
+        Objects.requireNonNull(deserializer);
+        registerInternal(owner, type, handler, deserializer);
+    }
+
+    @Override
+    public JobReward<?> deserialize(NamespacedKey id, Object value) {
         requireMainThread();
 
-        Objects.requireNonNull(owner);
-        Objects.requireNonNull(type);
-        Objects.requireNonNull(handler);
+        RegisteredReward registered = rewards.get(id);
 
-        if (rewards.containsKey(type.id())) {
-            throw new IllegalArgumentException("Reward type already registered: " + type.id());
+        if (registered == null) {
+            throw new IllegalArgumentException("Unknown reward type: " + id);
         }
 
-        rewards.put(type.id(), new RegisteredReward(owner, type,
-                (context, value) -> handler.grant(context, type.valueType().cast(value))));
+        if (registered.deserializer() == null) {
+            throw new IllegalArgumentException("Reward does not support YAML configuration: " + id);
+        }
+
+        if (!registered.owner().isEnabled()) {
+            throw new IllegalStateException("Reward provider is disabled: " + id);
+        }
+
+        return registered.deserializer().apply(value);
     }
 
     @Override
@@ -67,6 +79,10 @@ public final class DefaultJobRewardRegistry implements JobRewardRegistry {
             throw new IllegalArgumentException("Reward type mismatch: " + reward.type().id());
         }
 
+        if (!registered.owner().isEnabled()) {
+            throw new IllegalStateException("Reward provider is disabled: " + reward.type().id());
+        }
+
         registered.handler().accept(context, reward.value());
     }
 
@@ -85,5 +101,25 @@ public final class DefaultJobRewardRegistry implements JobRewardRegistry {
         }
     }
 
-    private record RegisteredReward(Plugin owner, JobRewardType<?> type, BiConsumer<JobRewardContext, Object> handler) {}
+    private <T> void registerInternal(Plugin owner, JobRewardType<T> type, JobRewardHandler<T> handler,
+                                      JobRewardDeserializer<T> deserializer) {
+        requireMainThread();
+
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(type);
+        Objects.requireNonNull(handler);
+
+        if (rewards.containsKey(type.id())) {
+            throw new IllegalArgumentException("Reward type already registered: " + type.id());
+        }
+
+        Function<Object, JobReward<?>> decoder = deserializer == null ? null : value ->
+                JobReward.of(type, deserializer.deserialize(value));
+
+        rewards.put(type.id(), new RegisteredReward(owner, type, (context, value) ->
+                handler.grant(context, type.valueType().cast(value)), decoder));
+    }
+
+    private record RegisteredReward(Plugin owner, JobRewardType<?> type, BiConsumer<JobRewardContext, Object> handler,
+                                    Function<Object, JobReward<?>> deserializer) {}
 }

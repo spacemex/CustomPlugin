@@ -1,5 +1,6 @@
 package com.github.spacemex.customplugin;
 
+import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.command.job.JobCommands;
@@ -10,13 +11,19 @@ import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
+import com.github.spacemex.customplugin.feature.jobs.definition.JobActionCompiler;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
+import com.github.spacemex.customplugin.feature.jobs.reward.BuiltinRewardDeserializers;
 import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import com.github.spacemex.customplugin.gui.GuiManager;
 import com.github.spacemex.customplugin.storage.DatabaseService;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -126,6 +133,8 @@ public final class CustomPlugin extends JavaPlugin {
         BuiltinJobConditions.register(this, jobsService.conditions(), placedBlockTracker, mobSpawnTracker);
         BuiltinJobs.register(this, jobsService, placedBlockTracker, mobSpawnTracker);
 
+        registerYamlTestJob();
+
         getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
 
         var scheduler = getServer().getScheduler();
@@ -190,10 +199,13 @@ public final class CustomPlugin extends JavaPlugin {
 
     private void registerBuiltinRewards() {
         if (getEconomyHook() != null) {
-            jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this));
+
+            jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this),
+                    BuiltinRewardDeserializers::money);
         } else {
             jobsService.rewards().register(this, JobRewards.MONEY, (context, amount) -> {
-            });
+                    },
+                    BuiltinRewardDeserializers::money);
         }
     }
 
@@ -238,5 +250,65 @@ public final class CustomPlugin extends JavaPlugin {
 
     public ChatHook getChatHook() {
         return chatHook;
+    }
+
+    // Test's
+
+    private void registerYamlTestJob() {
+        NamespacedKey id = new NamespacedKey(this, "yaml_test");
+
+        YamlConfiguration config = new YamlConfiguration();
+
+        try {
+            config.loadFromString("""
+                    actions:
+                      - type: block_break
+                        conditions:
+                          player-placed: false
+                          material: DIAMOND_ORE
+                          minimum-job-level: 2
+                        xp: 75
+                        rewards:
+                          money: "7.50"
+                    
+                      - type: block_break
+                        conditions:
+                          player-placed: false
+                          material: DIAMOND_ORE
+                        xp: 50
+                        rewards:
+                          money: "5.00"
+                    
+                      - type: block_break
+                        conditions:
+                          player-placed: false
+                          material: [STONE, DEEPSLATE]
+                        xp: 1
+                        rewards:
+                          money: "0.10"
+                    """);
+        } catch (InvalidConfigurationException e) {
+            throw new IllegalStateException("Invalid test job :(", e);
+        }
+
+        JobActionCompiler compiler = new JobActionCompiler(jobsService);
+
+        var actions = compiler.compile(id, config.get("actions"));
+
+        jobsService.registerJob(this, new Job(
+                id,
+                "YAML Test Job",
+                "Testing Configurable actions",
+                Material.COMMAND_BLOCK_MINECART,
+                "customplugin.jobs.miner",
+                100,
+                level -> 100L * level
+        ));
+
+        for (var action : actions) {
+            action.register(this, jobsService);
+        }
+
+        getLogger().info("Compiled " + actions.size() + " action(s) for YAML Test Job.");
     }
 }

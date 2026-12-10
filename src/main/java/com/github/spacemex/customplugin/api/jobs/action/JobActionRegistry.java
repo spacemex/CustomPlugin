@@ -7,6 +7,7 @@ import org.bukkit.event.Event;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -33,4 +34,8 @@ public interface JobActionRegistry {
     Collection<JobActionType<?>> getActions();
 
     <E extends Event> void registerRewardRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type, JobRewardRule<E> rule);
+
+    default Optional<JobActionType<?>> getAction(NamespacedKey id) {
+        return getActions().stream().filter(action -> action.id().equals(id)).findFirst();
+    }
 }

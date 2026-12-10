@@ -10,7 +10,10 @@ import java.util.Collection;
  */
 public interface JobRewardRegistry {
 
-    <T> void register(Plugin plugin, JobRewardType<T> type, JobRewardHandler<T> handler);
+    <T> void register(Plugin owner, JobRewardType<T> type, JobRewardHandler<T> handler,
+                      JobRewardDeserializer<T> deserializer);
+
+    JobReward<?> deserialize(NamespacedKey id, Object value);
 
     boolean unregister(Plugin owner, NamespacedKey id);
 
