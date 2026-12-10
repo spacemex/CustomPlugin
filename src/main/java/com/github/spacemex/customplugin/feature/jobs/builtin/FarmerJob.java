@@ -28,14 +28,7 @@ public final class FarmerJob {
 
         jobs.actions().registerRule(plugin, id, JobActions.BLOCK_BREAK,
                 (player, event) -> {
-                    if (!(event.getBlock().getBlockData() instanceof Ageable crop)) return 0L;
-
                     Material type = event.getBlock().getType();
-
-                    if (type == Material.SUGAR_CANE) {
-                        if (placedBlocks.isPlayerPlaced(event.getBlock())) return 0L;
-                        return 2L;
-                    }
 
                     if (type == Material.MELON) {
                         if (placedBlocks.isPlayerPlaced(event.getBlock())) return 0L;
@@ -45,6 +38,13 @@ public final class FarmerJob {
                     if (type == Material.PUMPKIN) {
                         if (placedBlocks.isPlayerPlaced(event.getBlock())) return 0L;
                         return 8L;
+                    }
+
+                    if (!(event.getBlock().getBlockData() instanceof Ageable crop)) return 0L;
+
+                    if (type == Material.SUGAR_CANE) {
+                        if (placedBlocks.isPlayerPlaced(event.getBlock())) return 0L;
+                        return 2L;
                     }
 
                     if (crop.getAge() != crop.getMaximumAge()) return 0L;
@@ -66,6 +66,7 @@ public final class FarmerJob {
                     return switch (event.getHarvestedBlock().getType()) {
                         case SWEET_BERRY_BUSH -> 3L;
                         case CAVE_VINES, CAVE_VINES_PLANT -> 3L;
+                        case MELON -> 7L;
                         default -> 0L;
                     };
                 });
