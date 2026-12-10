@@ -4,6 +4,7 @@ import net.milkbowl.vault.economy.Economy;
 import org.bukkit.plugin.Plugin;
 
 public final class EconomyHook {
+
     private final Plugin plugin;
 
     public EconomyHook(Plugin plugin) {

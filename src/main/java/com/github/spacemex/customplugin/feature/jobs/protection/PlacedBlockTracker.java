@@ -112,11 +112,12 @@ public final class PlacedBlockTracker implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void  onFallingBlock(EntityChangeBlockEvent event) {
-        if (!(event.getEntity() instanceof FallingBlock falling)) return;
+    public void onFallingBlock(EntityChangeBlockEvent event) {
+        if (!(event.getEntity() instanceof FallingBlock falling)) {
+            return;
+        }
 
         Block block = event.getBlock();
-
         var data = falling.getPersistentDataContainer();
 
         if (event.getTo() != falling.getBlockData().getMaterial()) {

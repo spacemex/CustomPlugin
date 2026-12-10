@@ -36,7 +36,7 @@ public interface JobsService {
      * Returns an immutable snapshot of a loaded profile.
      *
      * @throws IllegalStateException if the profile
-     * has not finished loading
+     *                               has not finished loading
      */
     PlayerJobProfile getProfile(UUID playerId);
 

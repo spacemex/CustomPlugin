@@ -8,7 +8,8 @@ import org.bukkit.entity.Player;
 
 import java.util.Optional;
 
-public record JobRewardContext(Player player, Job job, NamespacedKey actionId, JobProgress previous, Optional<ExperienceGain> experienceGain) {
+public record JobRewardContext(Player player, Job job, NamespacedKey actionId, JobProgress previous,
+                               Optional<ExperienceGain> experienceGain) {
 
     public JobProgress current() {
         return experienceGain.map(ExperienceGain::current).orElse(previous);

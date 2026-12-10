@@ -26,7 +26,6 @@ public record PlayerJobProfile(UUID playerId, Map<NamespacedKey, JobProgress> jo
 
     public boolean isActive(NamespacedKey id) {
         JobProgress progress = jobs.get(id);
-
         return progress != null && progress.active();
     }
 

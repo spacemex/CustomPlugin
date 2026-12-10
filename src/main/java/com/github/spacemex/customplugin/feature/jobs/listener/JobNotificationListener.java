@@ -30,11 +30,15 @@ public final class JobNotificationListener implements Listener {
 
         Player player = Bukkit.getPlayer(event.getPlayerId());
 
-        if (player == null) return;
+        if (player == null) {
+            return;
+        }
 
         Job job = jobs.getJob(event.getJobId()).orElse(null);
 
-        if (job == null) return;
+        if (job == null) {
+            return;
+        }
 
         var gain = event.getGain();
         var progress = gain.current();
@@ -50,18 +54,24 @@ public final class JobNotificationListener implements Listener {
 
     @EventHandler
     public void onLevelUp(JobLevelUpEvent event) {
-        if (!plugin.getConfig().getBoolean("jobs.notifications.level-up", true)) return;
+        if (!plugin.getConfig().getBoolean("jobs.notifications.level-up", true)) {
+            return;
+        }
 
         Player player = Bukkit.getPlayer(event.getPlayerId());
 
-        if (player == null) return;
+        if (player == null) {
+            return;
+        }
 
         Job job = jobs.getJob(event.getJobId()).orElse(null);
 
-        if (job == null) return;
+        if (job == null) {
+            return;
+        }
 
         player.sendMessage(ChatColor.GOLD + "[Jobs] " + ChatColor.GREEN + job.displayName() + " Level Up! " + ChatColor.YELLOW
-        + event.getPreviousLevel() + " -> " + event.getNewLevel());
+                + event.getPreviousLevel() + " -> " + event.getNewLevel());
 
         if (plugin.getConfig().getBoolean("jobs.notifications.level-up-sound", true)) {
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);

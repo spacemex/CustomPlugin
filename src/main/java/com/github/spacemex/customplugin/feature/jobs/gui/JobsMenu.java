@@ -19,9 +19,7 @@ import java.util.List;
 public final class JobsMenu implements GuiMenu {
 
     private static final int PAGE_SIZE = 45;
-
     private final JobsService jobs;
-
     private int page = 0;
     private NamespacedKey selectedJob;
 
@@ -83,19 +81,16 @@ public final class JobsMenu implements GuiMenu {
     }
 
     private void renderJobList(GuiSession session, Player player) {
-        List<Job> availableJobs = jobs.getAccessibleJobs(player).stream()
-                .sorted(Comparator.comparing(Job::displayName, String.CASE_INSENSITIVE_ORDER)
+        List<Job> availableJobs = jobs.getAccessibleJobs(player).stream().sorted(
+                Comparator.comparing(Job::displayName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(job -> job.id().toString())).toList();
 
         GuiPage<Job> currentPage = GuiPage.of(availableJobs, page, PAGE_SIZE);
-
         page = currentPage.index();
-
         int slot = 0;
 
         for (Job job : currentPage.entries()) {
             JobProgress progress = jobs.getProgress(player.getUniqueId(), job.id()).orElse(null);
-
             List<String> lore = buildJobLore(job, progress);
 
             lore.add("");
@@ -114,17 +109,18 @@ public final class JobsMenu implements GuiMenu {
         renderProfileSummary(session, player, currentPage);
 
         if (currentPage.hasPrevious()) {
-            session.setButton(45, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Previous Page"), clickedPlayer -> page--);
+            session.setButton(45, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Previous Page"),
+                    clickedPlayer -> page--);
         }
 
         if (currentPage.hasNext()) {
-            session.setButton(52, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Next Page"), clickedPlayer -> page++);
+            session.setButton(52, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Next Page"),
+                    clickedPlayer -> page++);
         }
     }
 
     private void renderProfileSummary(GuiSession session, Player player, GuiPage<Job> currentPage) {
         int activeJobs = jobs.getActiveJobCount(player);
-
         String limit = jobs.hasUnlimitedJobs(player) ? "Unlimited" : String.valueOf(jobs.getJobLimit(player));
 
         session.setItem(49, GuiItem.of(
@@ -148,28 +144,30 @@ public final class JobsMenu implements GuiMenu {
         session.setItem(13, GuiItem.of(getIcon(job), getJobDisplayName(job, progress),
                 job.description(), "", ChatColor.GRAY + "Job ID: " + job.id()));
 
-        session.setItem(22, GuiItem.of(Material.EXPERIENCE_BOTTLE, ChatColor.GOLD + "Job Progression", buildJobLore(job, progress)));
+        session.setItem(22, GuiItem.of(Material.EXPERIENCE_BOTTLE, ChatColor.GOLD + "Job Progression",
+                buildJobLore(job, progress)));
 
         if (progress != null && progress.active()) {
-
             session.setButton(31, GuiItem.of(Material.RED_CONCRETE,
-                    ChatColor.RED + "Leave Job",
-                    ChatColor.GRAY + "Click to leave this job.",
-                    "",
-                    ChatColor.YELLOW + "Your progression will be preserved."), clickedPlayer -> leaveJob(clickedPlayer, job.id()));
+                            ChatColor.RED + "Leave Job",
+                            ChatColor.GRAY + "Click to leave this job.",
+                            "",
+                            ChatColor.YELLOW + "Your progression will be preserved."),
+                    clickedPlayer -> leaveJob(clickedPlayer, job.id()));
 
         } else if (jobs.canJoinMoreJobs(player)) {
-
             session.setButton(31, GuiItem.of(Material.LIME_CONCRETE,
-                    ChatColor.GREEN + (progress == null ? "Join Job" : "Rejoin Job"),
-                    ChatColor.GRAY + "Click to activate this job."), clickedPlayer -> joinJob(clickedPlayer, job.id()));
+                            ChatColor.GREEN + (progress == null ? "Join Job" : "Rejoin Job"),
+                            ChatColor.GRAY + "Click to activate this job."),
+                    clickedPlayer -> joinJob(clickedPlayer, job.id()));
 
         } else {
             session.setItem(31, GuiItem.of(Material.BARRIER, ChatColor.RED + "Job Limit Reached",
                     ChatColor.GRAY + "Leave another job before joining."));
         }
 
-        session.setButton(45, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Back"), clickedPlayer -> selectedJob = null);
+        session.setButton(45, GuiItem.of(Material.ARROW, ChatColor.YELLOW + "Back"),
+                clickedPlayer -> selectedJob = null);
     }
 
     private List<String> buildJobLore(Job job, JobProgress progress) {
@@ -205,6 +203,7 @@ public final class JobsMenu implements GuiMenu {
         double percentage = maximum <= 0 ? 1.0 : (double) current / maximum;
         percentage = Math.max(0.0, Math.min(1.0, percentage));
         int filled = (int) Math.floor(percentage * length);
+
         return ChatColor.GREEN + "|".repeat(filled) + ChatColor.DARK_GRAY + "|".repeat(length - filled);
     }
 

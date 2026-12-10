@@ -7,7 +7,6 @@ import org.jspecify.annotations.NonNull;
 public final class JobLevelUpEvent extends JobEvent {
 
     private static final HandlerList HANDLERS = new HandlerList();
-
     private final ExperienceGain gain;
 
     public JobLevelUpEvent(ExperienceGain gain) {

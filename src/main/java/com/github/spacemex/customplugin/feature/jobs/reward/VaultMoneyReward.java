@@ -25,11 +25,15 @@ public final class VaultMoneyReward implements JobRewardHandler<BigDecimal> {
 
         var hook = plugin.getEconomyHook();
 
-        if (hook == null) return;
+        if (hook == null) {
+            return;
+        }
 
         var economy = hook.getEconomy();
 
-        if (economy == null) return;
+        if (economy == null) {
+            return;
+        }
 
         int fractionalDigits = economy.fractionalDigits();
 

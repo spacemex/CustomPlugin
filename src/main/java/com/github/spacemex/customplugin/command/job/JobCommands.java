@@ -27,56 +27,44 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label, @NonNull String[] args) {
+    public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label,
+                             @NonNull String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Only players can run this command.");
             return true;
         }
 
         if (args.length == 0) {
-
-            //handleHelp(player);
             handleGui(player);
             return true;
         }
 
         switch (args[0].toLowerCase(Locale.ROOT)) {
-
             case "join" -> {
                 if (args.length != 2) {
                     player.sendMessage("/jobs join <jobId>");
                     return true;
                 }
-
                 handleJoin(player, args[1]);
             }
-
             case "leave" -> {
                 if (args.length != 2) {
                     player.sendMessage("/jobs leave <jobId>");
                     return true;
                 }
-
                 handleLeave(player, args[1]);
             }
-
             case "info" -> {
                 if (args.length != 2) {
                     player.sendMessage("/jobs info <jobId>");
                     return true;
                 }
-
                 handleInfo(player, args[1]);
             }
-
             case "list" -> handleList(player);
-
             case "profile" -> handleProfile(player);
-
             case "gui" -> handleGui(player);
-
             case "help" -> handleHelp(player);
-
             default -> handleHelp(player);
         }
 
@@ -85,16 +73,11 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
 
     private void handleHelp(Player player) {
         player.sendMessage(ChatColor.GOLD + "=== Jobs Commands ===");
-        player.sendMessage(ChatColor.YELLOW + "/jobs list"
-                + ChatColor.GRAY + " - List available jobs");
-        player.sendMessage(ChatColor.YELLOW + "/jobs join <job>"
-                + ChatColor.GRAY + " - Join a job");
-        player.sendMessage(ChatColor.YELLOW + "/jobs leave <job>"
-                + ChatColor.GRAY + " - Leave a job");
-        player.sendMessage(ChatColor.YELLOW + "/jobs info <job>"
-                + ChatColor.GRAY + " - View job information");
-        player.sendMessage(ChatColor.YELLOW + "/jobs profile"
-                + ChatColor.GRAY + " - View your jobs");
+        player.sendMessage(ChatColor.YELLOW + "/jobs list" + ChatColor.GRAY + " - List available jobs");
+        player.sendMessage(ChatColor.YELLOW + "/jobs join <job>" + ChatColor.GRAY + " - Join a job");
+        player.sendMessage(ChatColor.YELLOW + "/jobs leave <job>" + ChatColor.GRAY + " - Leave a job");
+        player.sendMessage(ChatColor.YELLOW + "/jobs info <job>" + ChatColor.GRAY + " - View job information");
+        player.sendMessage(ChatColor.YELLOW + "/jobs profile" + ChatColor.GRAY + " - View your jobs");
         player.sendMessage(ChatColor.YELLOW + "/jobs gui" + ChatColor.GRAY + " - Open Jobs menu");
         player.sendMessage(ChatColor.YELLOW + "/jobs help" + ChatColor.GRAY + " - Display commands");
     }
@@ -126,15 +109,10 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
 
         String message = switch (result) {
             case SUCCESS -> ChatColor.GREEN + "You joined " + getJobName(id) + "!";
-
             case PROFILE_NOT_LOADED -> ChatColor.RED + "Your profile is loading. Try again.";
-
             case JOB_NOT_FOUND -> ChatColor.RED + "That job does not exist.";
-
             case ALREADY_JOINED -> ChatColor.RED + "You already have this job.";
-
             case NO_PERMISSION -> ChatColor.RED + "You do not have access to this job.";
-
             case LIMIT_REACHED -> ChatColor.RED + "You have reached your job limit.";
         };
 
@@ -196,10 +174,7 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
         if (job.isMaxLevel(progress.level())) {
             player.sendMessage(ChatColor.GREEN + "Maximum level reached!");
         } else {
-            player.sendMessage(ChatColor.YELLOW
-                    + "Experience: "
-                    + progress.experience()
-                    + " / "
+            player.sendMessage(ChatColor.YELLOW + "Experience: " + progress.experience() + " / "
                     + job.getRequiredExperience(progress.level()));
         }
 
@@ -212,8 +187,8 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
         }
 
         var profile = jobs.getProfile(player);
-
         String limit = jobs.hasUnlimitedJobs(player) ? "Unlimited" : String.valueOf(jobs.getJobLimit(player));
+
         player.sendMessage(ChatColor.GOLD + "=== Your Jobs ===");
         player.sendMessage(ChatColor.YELLOW + "Active Jobs: " + profile.getActiveJobCount() + " / " + limit);
 
@@ -224,14 +199,9 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
 
         profile.jobs().forEach((id, progress) -> {
             ChatColor color = progress.active() ? ChatColor.GREEN : ChatColor.GRAY;
-            player.sendMessage(
-                    color + getJobName(id)
-                            + ChatColor.YELLOW
-                            + " | Level " + progress.level()
-                            + ChatColor.GRAY
-                            + " | " + progress.experience() + " XP"
-                            + " | "
-                            + (progress.active() ? "Active" : "Inactive"));
+            player.sendMessage(color + getJobName(id) + ChatColor.YELLOW + " | Level " + progress.level()
+                    + ChatColor.GRAY + " | " + progress.experience() + " XP" + " | "
+                    + (progress.active() ? "Active" : "Inactive"));
         });
     }
 
@@ -261,7 +231,8 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
     }
 
     @Override
-    public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String alias, @NonNull String[] args) {
+    public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String alias,
+                                      @NonNull String[] args) {
         if (!(sender instanceof Player player)) {
             return List.of();
         }
@@ -276,20 +247,16 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
                     if (!jobs.isProfileLoaded(player)) {
                         yield List.of();
                     }
-
-                    yield jobs.getAccessibleJobs(player).stream()
-                            .filter(job -> !jobs.hasActiveJob(player, job.id())).map(job -> job.id().toString()).toList();
+                    yield jobs.getAccessibleJobs(player).stream().filter(job -> !jobs.hasActiveJob(player, job.id()))
+                            .map(job -> job.id().toString()).toList();
                 }
-
                 case "leave" -> {
                     if (!jobs.isProfileLoaded(player)) {
                         yield List.of();
                     }
-
                     yield jobs.getProfile(player).getActiveJobs().stream().map(NamespacedKey::toString).toList();
                 }
                 case "info" -> jobs.getAccessibleJobs(player).stream().map(job -> job.id().toString()).toList();
-
                 default -> List.of();
             };
 
@@ -301,7 +268,8 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
 
     private List<String> filterCompletions(List<String> completions, String input) {
         String prefix = input.toLowerCase(Locale.ROOT);
-        return completions.stream().filter(value -> value.startsWith(prefix) || value.startsWith("customplugin:" + prefix)).sorted().toList();
+        return completions.stream().filter(value -> value.startsWith(prefix) ||
+                value.startsWith("customplugin:" + prefix)).sorted().toList();
     }
 
     private void handleGui(Player player) {

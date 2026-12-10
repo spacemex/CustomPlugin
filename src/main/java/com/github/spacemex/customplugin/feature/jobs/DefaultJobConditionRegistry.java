@@ -112,7 +112,7 @@ public final class DefaultJobConditionRegistry implements JobConditionRegistry {
         conditions.values().removeIf(registered -> registered.owner() == owner);
     }
 
-    void shutdown(){
+    void shutdown() {
         conditions.clear();
     }
 

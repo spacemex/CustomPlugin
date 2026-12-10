@@ -4,6 +4,7 @@ import net.milkbowl.vault.permission.Permission;
 import org.bukkit.plugin.Plugin;
 
 public final class PermissionHook {
+
     private final Plugin plugin;
 
     public PermissionHook(Plugin plugin) {

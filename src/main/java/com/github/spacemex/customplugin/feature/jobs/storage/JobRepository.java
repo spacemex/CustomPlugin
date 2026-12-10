@@ -30,21 +30,21 @@ public final class JobRepository {
             try (var statement = connection.createStatement()) {
 
                 statement.executeUpdate("""
-                CREATE TABLE IF NOT EXISTS
-                customplugin_schema_versions (
-                    feature VARCHAR(64) PRIMARY KEY,
-                    version INTEGER NOT NULL
-                )
-                """);
+                        CREATE TABLE IF NOT EXISTS
+                        customplugin_schema_versions (
+                            feature VARCHAR(64) PRIMARY KEY,
+                            version INTEGER NOT NULL
+                        )
+                        """);
             }
 
             int version = 0;
 
             try (var statement = connection.prepareStatement("""
-                SELECT version
-                FROM customplugin_schema_versions
-                WHERE feature = ?
-                """)) {
+                    SELECT version
+                    FROM customplugin_schema_versions
+                    WHERE feature = ?
+                    """)) {
 
                 statement.setString(1, "jobs");
 
@@ -63,25 +63,25 @@ public final class JobRepository {
             try (var statement = connection.createStatement()) {
 
                 statement.executeUpdate("""
-                CREATE TABLE IF NOT EXISTS
-                customplugin_player_jobs (
-                    player_uuid VARCHAR(36) NOT NULL,
-                    job_id VARCHAR(255) NOT NULL,
-                    job_level INTEGER NOT NULL,
-                    experience BIGINT NOT NULL,
-                    active BOOLEAN NOT NULL,
-                    PRIMARY KEY (player_uuid, job_id)
-                )
-                """);
+                        CREATE TABLE IF NOT EXISTS
+                        customplugin_player_jobs (
+                            player_uuid VARCHAR(36) NOT NULL,
+                            job_id VARCHAR(255) NOT NULL,
+                            job_level INTEGER NOT NULL,
+                            experience BIGINT NOT NULL,
+                            active BOOLEAN NOT NULL,
+                            PRIMARY KEY (player_uuid, job_id)
+                        )
+                        """);
             }
 
             if (version == 0) {
 
                 try (var statement = connection.prepareStatement("""
-                    INSERT INTO customplugin_schema_versions
-                        (feature, version)
-                    VALUES (?, ?)
-                    """)) {
+                        INSERT INTO customplugin_schema_versions
+                            (feature, version)
+                        VALUES (?, ?)
+                        """)) {
 
                     statement.setString(1, "jobs");
                     statement.setInt(2, SCHEMA_VERSION);

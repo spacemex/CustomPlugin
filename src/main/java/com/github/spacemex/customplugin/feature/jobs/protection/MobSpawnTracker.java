@@ -31,7 +31,8 @@ public final class MobSpawnTracker implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCreatureSpawn(CreatureSpawnEvent event) {
-        event.getEntity().getPersistentDataContainer().set(spawnReasonKey, PersistentDataType.STRING, event.getSpawnReason().toString());
+        event.getEntity().getPersistentDataContainer().set(spawnReasonKey, PersistentDataType.STRING,
+                event.getSpawnReason().toString());
     }
 
     public String getSpawnReason(Entity entity) {
@@ -41,7 +42,9 @@ public final class MobSpawnTracker implements Listener {
     public boolean isRewardEligible(Entity entity) {
         String reason = getSpawnReason(entity);
 
-        if (reason == null) return allowUnknown;
+        if (reason == null) {
+            return allowUnknown;
+        }
 
         return !blockReasons.contains(reason);
     }

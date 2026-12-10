@@ -43,12 +43,15 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
     }
 
     @Override
-    public <E extends Event> void registerRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type, JobActionRule<E> rule) {
+    public <E extends Event> void registerRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type,
+                                               JobActionRule<E> rule) {
         Objects.requireNonNull(rule);
-        registerRule(owner, jobId, type, (player, event) -> JobRewardPlan.of(rule.getExperience(player, event)), true);
+        registerRule(owner, jobId, type,
+                (player, event) -> JobRewardPlan.of(rule.getExperience(player, event)), true);
     }
 
-    private <E extends Event> void registerRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type, JobRewardRule<E> rule, boolean legacy) {
+    private <E extends Event> void registerRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type,
+                                                JobRewardRule<E> rule, boolean legacy) {
         requireMainThread();
 
         Objects.requireNonNull(owner);
@@ -74,11 +77,13 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
             throw new IllegalArgumentException("Job already has a rule for action: " + type.id());
         }
 
-        action.rules().put(jobId, new RegisteredRule((player, event) -> rule.getRewards(player, type.eventType().cast(event)), legacy));
+        action.rules().put(jobId, new RegisteredRule((player, event) ->
+                rule.getRewards(player, type.eventType().cast(event)), legacy));
     }
 
     @Override
-    public <E extends Event> void registerRewardRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type, JobRewardRule<E> rule) {
+    public <E extends Event> void registerRewardRule(Plugin owner, NamespacedKey jobId, JobActionType<E> type,
+                                                     JobRewardRule<E> rule) {
         registerRule(owner, jobId, type, rule, false);
     }
 
@@ -96,18 +101,30 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
             return;
         }
 
-        if (player == null || !player.isOnline()) return;
-        if (player.getGameMode() != GameMode.SURVIVAL) return;
-        if (!jobsService.isProfileLoaded(player.getUniqueId())) return;
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+
+        if (player.getGameMode() != GameMode.SURVIVAL) {
+            return;
+        }
+
+        if (!jobsService.isProfileLoaded(player.getUniqueId())) {
+            return;
+        }
 
         for (NamespacedKey jobId : jobsService.getProfile(player).getActiveJobs()) {
             RegisteredRule registered = action.rules().get(jobId);
 
-            if (registered == null) continue;
+            if (registered == null) {
+                continue;
+            }
 
             Job job = jobsService.getJob(jobId).orElse(null);
 
-            if (job == null || !jobsService.canAccessJob(player, job)) continue;
+            if (job == null || !jobsService.canAccessJob(player, job)) {
+                continue;
+            }
 
             try {
                 JobRewardPlan plan = registered.rule().getRewards(player, event);
@@ -117,7 +134,8 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
                 processRewards(player, job, action.type().id(), plan, registered.legacy());
 
             } catch (RuntimeException e) {
-                plugin.getLogger().log(Level.WARNING, "Failed to process action " + action.type().id() + " for job " + jobId, e);
+                plugin.getLogger().log(Level.WARNING, "Failed to process action " + action.type().id()
+                        + " for job " + jobId, e);
             }
         }
     }
@@ -128,7 +146,9 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
 
         RegisteredAction action = actions.get(actionId);
 
-        if (action == null || action.owner() != owner) return false;
+        if (action == null || action.owner() != owner) {
+            return false;
+        }
 
         HandlerList.unregisterAll(action.listener());
 
@@ -142,7 +162,9 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
     public boolean unregisterRule(Plugin owner, NamespacedKey jobId, NamespacedKey actionId) {
         requireMainThread();
 
-        if (!jobsService.ownsJob(owner, jobId)) return false;
+        if (!jobsService.ownsJob(owner, jobId)) {
+            return false;
+        }
 
         RegisteredAction action = actions.get(actionId);
 
@@ -186,7 +208,8 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         }
     }
 
-    <E extends Event> void registerAction(Plugin owner, JobActionType<E> type, Function<E, Player> playerResolver, Consumer<E> afterDispatch) {
+    <E extends Event> void registerAction(Plugin owner, JobActionType<E> type, Function<E, Player> playerResolver,
+                                          Consumer<E> afterDispatch) {
         requireMainThread();
 
         Objects.requireNonNull(owner);
@@ -198,8 +221,7 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
             throw new IllegalArgumentException("Action already registered: " + type.id());
         }
 
-        Listener listener = new Listener() {
-        };
+        Listener listener = new Listener() {};
 
         RegisteredAction registered = new RegisteredAction(owner, type, listener, new LinkedHashMap<>());
 
@@ -272,10 +294,14 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         try {
             jobsService.rewards().grant(context, reward);
         } catch (RuntimeException e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to grant reward " + reward.type().id() + " for job " + context.job().id(), e);
+            plugin.getLogger().log(Level.WARNING, "Failed to grant reward " + reward.type().id() + " for job "
+                    + context.job().id(), e);
         }
     }
 
-    private record RegisteredRule(JobRewardRule<Event> rule, boolean legacy) {}
-    private record RegisteredAction(Plugin owner, JobActionType<?> type, Listener listener, Map<NamespacedKey, RegisteredRule> rules) {}
+    private record RegisteredRule(JobRewardRule<Event> rule, boolean legacy) {
+    }
+
+    private record RegisteredAction(Plugin owner, JobActionType<?> type, Listener listener,
+                                    Map<NamespacedKey, RegisteredRule> rules) {}
 }

@@ -10,7 +10,6 @@ import java.util.UUID;
 public final class JobProfileLoadedEvent extends Event {
 
     private static final HandlerList HANDLERS = new HandlerList();
-
     private final PlayerJobProfile profile;
 
     public JobProfileLoadedEvent(PlayerJobProfile profile) {

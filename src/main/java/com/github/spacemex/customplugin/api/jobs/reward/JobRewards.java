@@ -22,6 +22,7 @@ public final class JobRewards {
         if (amount.signum() < 0) {
             throw new IllegalArgumentException("Money reward cannot be negative");
         }
+
         return JobReward.of(MONEY, amount);
     }
 

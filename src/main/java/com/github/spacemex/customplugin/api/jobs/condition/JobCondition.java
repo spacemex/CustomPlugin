@@ -7,7 +7,7 @@ public interface JobCondition<E extends Event> {
 
     /**
      * Determines whether an action qualifies for rewards.
-     *
+     * <p>
      * Conditions should not modify the player, event, world
      * or job progression
      */

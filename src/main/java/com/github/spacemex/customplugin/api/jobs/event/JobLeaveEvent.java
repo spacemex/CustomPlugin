@@ -10,7 +10,6 @@ import java.util.UUID;
 public final class JobLeaveEvent extends JobEvent {
 
     private static final HandlerList HANDLERS = new HandlerList();
-
     private final JobProgress progress;
 
     public JobLeaveEvent(UUID playerId, NamespacedKey jobId, JobProgress progress) {
@@ -25,7 +24,7 @@ public final class JobLeaveEvent extends JobEvent {
 
     @Override
     public @NonNull HandlerList getHandlers() {
-        return  HANDLERS;
+        return HANDLERS;
     }
 
     public static HandlerList getHandlerList() {
