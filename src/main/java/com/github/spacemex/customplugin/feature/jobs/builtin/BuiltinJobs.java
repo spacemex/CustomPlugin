@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.feature.jobs.builtin;
 
 import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.feature.jobs.builtin.v2.FarmerJob;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import org.bukkit.plugin.java.JavaPlugin;
