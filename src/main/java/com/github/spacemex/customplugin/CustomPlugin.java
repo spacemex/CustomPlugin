@@ -265,7 +265,7 @@ public final class CustomPlugin extends JavaPlugin {
                       - type: block_break
                         conditions:
                           player-placed: false
-                          material: DIAMOND_ORE
+                          material: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE]
                           minimum-job-level: 2
                         xp: 75
                         rewards:
@@ -274,7 +274,7 @@ public final class CustomPlugin extends JavaPlugin {
                       - type: block_break
                         conditions:
                           player-placed: false
-                          material: DIAMOND_ORE
+                          material: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE]
                         xp: 50
                         rewards:
                           money: "5.00"

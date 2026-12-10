@@ -63,4 +63,3 @@ permissions:
   customplugin.jobs.rancher:
     description: Allows access to Rancher
     default: true
-
