@@ -9,6 +9,7 @@ import com.github.spacemex.customplugin.compat.vault.PermissionHook;
 import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
+import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
@@ -122,6 +123,7 @@ public final class CustomPlugin extends JavaPlugin {
         pluginManager.registerEvents(jobsService, this);
 
         BuiltinJobActions.register(this, jobsService.actions(), placedBlockTracker);
+        BuiltinJobConditions.register(this, jobsService.conditions(), placedBlockTracker, mobSpawnTracker);
         BuiltinJobs.register(this, jobsService, placedBlockTracker, mobSpawnTracker);
 
         getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
@@ -137,6 +139,7 @@ public final class CustomPlugin extends JavaPlugin {
         getLogger().info("Registered " + jobsService.getJobs().size() + " job(s).");
         getLogger().info("Registered " + jobsService.actions().getActions().size() + " job action(s).");
         getLogger().info("Registered " + jobsService.rewards().getTypes().size() + " job reward type(s).");
+        getLogger().info("Registered " + jobsService.conditions().getTypes().size() + " job condition type(s).");
     }
 
     private void shutdownJobs() {

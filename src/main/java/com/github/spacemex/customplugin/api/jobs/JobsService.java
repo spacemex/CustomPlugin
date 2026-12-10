@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.api.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRegistry;
+import com.github.spacemex.customplugin.api.jobs.condition.JobConditionRegistry;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewardRegistry;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -61,6 +62,8 @@ public interface JobsService {
     void requestProfileLoad(UUID playerId);
 
     JobRewardRegistry rewards();
+
+    JobConditionRegistry conditions();
 
     default boolean isProfileLoaded(Player player) {
         return isProfileLoaded(player.getUniqueId());
