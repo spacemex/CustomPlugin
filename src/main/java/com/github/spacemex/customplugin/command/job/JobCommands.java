@@ -2,6 +2,8 @@ package com.github.spacemex.customplugin.command.job;
 
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.feature.jobs.gui.JobsMenu;
+import com.github.spacemex.customplugin.gui.GuiManager;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -17,9 +19,11 @@ import java.util.Locale;
 public final class JobCommands implements CommandExecutor, TabCompleter {
 
     private final JobsService jobs;
+    private final GuiManager guiManager;
 
-    public JobCommands(JobsService jobs) {
+    public JobCommands(JobsService jobs, GuiManager guiManager) {
         this.jobs = jobs;
+        this.guiManager = guiManager;
     }
 
     @Override
@@ -30,7 +34,9 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 0) {
-            handleHelp(player);
+
+            //handleHelp(player);
+            handleGui(player);
             return true;
         }
 
@@ -67,6 +73,10 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
 
             case "profile" -> handleProfile(player);
 
+            case "gui" -> handleGui(player);
+
+            case "help" -> handleHelp(player);
+
             default -> handleHelp(player);
         }
 
@@ -85,6 +95,8 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
                 + ChatColor.GRAY + " - View job information");
         player.sendMessage(ChatColor.YELLOW + "/jobs profile"
                 + ChatColor.GRAY + " - View your jobs");
+        player.sendMessage(ChatColor.YELLOW + "/jobs gui" + ChatColor.GRAY + " - Open Jobs menu");
+        player.sendMessage(ChatColor.YELLOW + "/jobs help" + ChatColor.GRAY + " - Display commands");
     }
 
     private void handleList(Player player) {
@@ -255,7 +267,7 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return filterCompletions(List.of("list", "join", "leave", "info", "profile"), args[0]);
+            return filterCompletions(List.of("gui", "help", "list", "join", "leave", "info", "profile"), args[0]);
         }
 
         if (args.length == 2) {
@@ -290,5 +302,12 @@ public final class JobCommands implements CommandExecutor, TabCompleter {
     private List<String> filterCompletions(List<String> completions, String input) {
         String prefix = input.toLowerCase(Locale.ROOT);
         return completions.stream().filter(value -> value.startsWith(prefix) || value.startsWith("customplugin:" + prefix)).sorted().toList();
+    }
+
+    private void handleGui(Player player) {
+        if (!jobs.isProfileLoaded(player)) {
+            jobs.requestProfileLoad(player.getUniqueId());
+        }
+        guiManager.open(player, new JobsMenu(jobs));
     }
 }

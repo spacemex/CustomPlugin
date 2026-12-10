@@ -14,6 +14,7 @@ import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
+import com.github.spacemex.customplugin.gui.GuiManager;
 import com.github.spacemex.customplugin.storage.DatabaseService;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -39,6 +40,8 @@ public final class CustomPlugin extends JavaPlugin {
     private BukkitTask profilePollingTask;
     private BukkitTask profileAutosaveTask;
 
+    private GuiManager guiManager;
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -47,6 +50,7 @@ public final class CustomPlugin extends JavaPlugin {
         try {
             initializeDatabase();
             initializeJobs();
+            initializeGui();
             registerJobListeners();
             registerCommands();
         } catch (SQLException | RuntimeException e) {
@@ -58,17 +62,20 @@ public final class CustomPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         try {
-            shutdownJobs();
+            shutdownGui();
         } finally {
             try {
-                shutdownDatabase();
-            } catch (Exception e) {
-                getLogger().log(Level.SEVERE, "Failed to close database connection", e.getCause());
+                shutdownJobs();
+            } finally {
+                try {
+                    shutdownDatabase();
+                } catch (Exception e) {
+                    getLogger().log(Level.SEVERE, "Failed to close database connection", e);
+                }
+                economyHook = null;
+                permissionHook = null;
+                chatHook = null;
             }
-
-            economyHook = null;
-            permissionHook = null;
-            chatHook = null;
         }
     }
 
@@ -163,7 +170,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerCommands() {
-        JobCommands jobCommands = new JobCommands(jobsService);
+        JobCommands jobCommands = new JobCommands(jobsService, guiManager);
 
         var command = Objects.requireNonNull(getCommand("jobs"));
 
@@ -182,8 +189,24 @@ public final class CustomPlugin extends JavaPlugin {
         if (getEconomyHook() != null) {
             jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this));
         } else {
-            jobsService.rewards().register(this, JobRewards.MONEY, (context, amount) -> {});
+            jobsService.rewards().register(this, JobRewards.MONEY, (context, amount) -> {
+            });
         }
+    }
+
+    private void initializeGui() {
+        guiManager = new GuiManager(this);
+        getLogger().info("GUI framework initialized.");
+    }
+
+    private void shutdownGui() {
+        if (guiManager == null) return;
+        guiManager.shutdown();
+        guiManager = null;
+    }
+
+    public GuiManager getGuiManager() {
+        return guiManager;
     }
 
     public JobsService getJobsService() {

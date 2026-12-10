@@ -14,8 +14,8 @@ libraries:
 
 commands:
   jobs:
-    description: Manage your jobs.
-    usage: /jobs <list|join|leave|info|profile>
+    description: Browse and manage your jobs.
+    usage: /jobs [gui|help|list|join|leave|info|profile]
     permission: customplugin.command.jobs
     aliases: [job]
 
