@@ -13,7 +13,7 @@ import java.util.concurrent.CompletionException;
 import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
-final class JobsProfileStore {
+final class JobProfileStore {
 
     private final Plugin plugin;
     private final JobRepository repository;
@@ -26,7 +26,7 @@ final class JobsProfileStore {
 
     private CompletableFuture<Void> pendingSave;
 
-    JobsProfileStore(Plugin plugin, JobRepository repository) {
+    JobProfileStore(Plugin plugin, JobRepository repository) {
         this.plugin = plugin;
         this.repository = repository;
     }

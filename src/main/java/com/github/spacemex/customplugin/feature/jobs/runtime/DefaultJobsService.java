@@ -24,7 +24,7 @@ public final class DefaultJobsService implements JobsService, Listener {
 
     private final Map<NamespacedKey, RegisteredJob> jobs = new LinkedHashMap<>();
 
-    private final JobsProfileStore profiles;
+    private final JobProfileStore profiles;
 
     private final JobPermissions permissions;
     private final DefaultJobActionRegistry actionRegistry;
@@ -38,7 +38,7 @@ public final class DefaultJobsService implements JobsService, Listener {
         this.conditionRegistry = new DefaultJobConditionRegistry();
         this.rewardRegistry = new DefaultJobRewardRegistry();
         this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
-        this.profiles = new JobsProfileStore(plugin, repository);
+        this.profiles = new JobProfileStore(plugin, repository);
     }
 
     @Override

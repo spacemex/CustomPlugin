@@ -2,13 +2,9 @@ package com.github.spacemex.customplugin;
 
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
-import com.github.spacemex.customplugin.feature.jobs.command.JobCommands;
-import com.github.spacemex.customplugin.integration.vault.ChatHook;
-import com.github.spacemex.customplugin.integration.vault.EconomyHook;
-import com.github.spacemex.customplugin.integration.vault.PermissionHook;
-import com.github.spacemex.customplugin.integration.vault.VaultLayer;
-import com.github.spacemex.customplugin.feature.jobs.runtime.BuiltinJobActions;
-import com.github.spacemex.customplugin.feature.jobs.runtime.DefaultJobsService;
+import com.github.spacemex.customplugin.core.database.DatabaseService;
+import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
 import com.github.spacemex.customplugin.feature.jobs.curve.BuiltinExperienceCurves;
 import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
@@ -17,9 +13,13 @@ import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import com.github.spacemex.customplugin.feature.jobs.reward.BuiltinRewardDeserializers;
 import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
+import com.github.spacemex.customplugin.feature.jobs.runtime.BuiltinJobActions;
+import com.github.spacemex.customplugin.feature.jobs.runtime.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
-import com.github.spacemex.customplugin.core.gui.GuiManager;
-import com.github.spacemex.customplugin.core.database.DatabaseService;
+import com.github.spacemex.customplugin.integration.vault.ChatHook;
+import com.github.spacemex.customplugin.integration.vault.EconomyHook;
+import com.github.spacemex.customplugin.integration.vault.PermissionHook;
+import com.github.spacemex.customplugin.integration.vault.VaultIntegration;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -32,7 +32,7 @@ public final class CustomPlugin extends JavaPlugin {
 
     public static String PLUGIN_ID = "customplugin";
 
-    private VaultLayer vault;
+    private VaultIntegration vault;
 
     private DefaultJobsService jobsService;
 
@@ -55,7 +55,7 @@ public final class CustomPlugin extends JavaPlugin {
         if (!getServer().getPluginManager().isPluginEnabled("Vault")) {
             getLogger().info("Vault unavailable. Vault integrations disabled.");
         } else {
-            vault = new VaultLayer(new EconomyHook(this), new PermissionHook(this), new ChatHook(this));
+            vault = new VaultIntegration(new EconomyHook(this), new PermissionHook(this), new ChatHook(this));
             getLogger().info("Vault integration initialized.");
         }
 
@@ -179,7 +179,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerCommands() {
-        JobCommands jobCommands = new JobCommands(jobsService, guiManager);
+        JobCommand jobCommands = new JobCommand(jobsService, guiManager);
 
         var command = Objects.requireNonNull(getCommand("jobs"));
 
@@ -225,7 +225,7 @@ public final class CustomPlugin extends JavaPlugin {
         return jobsService;
     }
 
-    public VaultLayer getVault() {
+    public VaultIntegration getVault() {
         return vault;
     }
 }

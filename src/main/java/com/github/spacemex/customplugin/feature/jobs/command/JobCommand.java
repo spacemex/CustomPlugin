@@ -2,8 +2,8 @@ package com.github.spacemex.customplugin.feature.jobs.command;
 
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
-import com.github.spacemex.customplugin.feature.jobs.gui.JobsMenu;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.feature.jobs.gui.JobsMenu;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -16,12 +16,12 @@ import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.Locale;
 
-public final class JobCommands implements CommandExecutor, TabCompleter {
+public final class JobCommand implements CommandExecutor, TabCompleter {
 
     private final JobsService jobs;
     private final GuiManager guiManager;
 
-    public JobCommands(JobsService jobs, GuiManager guiManager) {
+    public JobCommand(JobsService jobs, GuiManager guiManager) {
         this.jobs = jobs;
         this.guiManager = guiManager;
     }
