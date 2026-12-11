@@ -12,9 +12,11 @@ jobs:
   # customplugin.jobs.limit.unlimited
   default-limit: 1
 
-  # Enable the built-in jobs provided by CustomPlugin.
-  # Third-party plugins can still register their own jobs.
-  enable-builtin: true
+  # Install the bundled YAML job definitions once.
+  #
+  # Existing configurations will never be overwritten.
+  # Disabling this does not disable existing YAML jobs.
+  install-defaults: true
 
   # --------------------------------------------------------
   # Notifications

@@ -1,0 +1,62 @@
+id: "customplugin:fisherman"
+enabled: true
+display-name: "Fisherman"
+description: "Earn rewards by catching fish and treasure."
+icon: FISHING_ROD
+permission: customplugin.jobs.fisherman
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 80
+
+actions:
+
+  - type: fish_catch
+    conditions:
+      caught-item: COD
+    xp: 10
+    rewards:
+      money: "1.00"
+
+  - type: fish_catch
+    conditions:
+      caught-item: SALMON
+    xp: 12
+    rewards:
+      money: "1.20"
+
+  - type: fish_catch
+    conditions:
+      caught-item: TROPICAL_FISH
+    xp: 20
+    rewards:
+      money: "2.00"
+
+  - type: fish_catch
+    conditions:
+      caught-item: PUFFERFISH
+    xp: 15
+    rewards:
+      money: "1.50"
+
+  - type: fish_catch
+    conditions:
+      caught-item:
+        - ENCHANTED_BOOK
+        - NAME_TAG
+        - NAUTILUS_SHELL
+        - SADDLE
+    xp: 35
+    rewards:
+      money: "3.50"
+
+  # Fallback for all other successfully caught items.
+  - type: fish_catch
+    conditions:
+      caught-item-present: true
+    xp: 2
+    rewards:
+      money: "0.20"

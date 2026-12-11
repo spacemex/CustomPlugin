@@ -17,6 +17,16 @@ import java.util.logging.Level;
 
 public final class YamlJobLoader {
 
+    private static final List<String> DEFAULT_JOBS = List.of(
+            "excavator",
+            "farmer",
+            "fisherman",
+            "hunter",
+            "lumberjack",
+            "miner",
+            "rancher"
+    );
+
     private final JavaPlugin plugin;
     private final JobsService jobs;
     private final YamlJobCompiler compiler;
@@ -81,12 +91,46 @@ public final class YamlJobLoader {
     }
 
     private void initializeDirectory(Path directory) throws IOException {
-        boolean firstRun = !Files.exists(directory);
         Files.createDirectories(directory);
 
-        if (firstRun) {
-            plugin.saveResource("jobs/yaml_test.yml", false);
+        boolean installDefaults = plugin.getConfig()
+                .getBoolean("jobs.install-defaults", plugin.getConfig().getBoolean("jobs.enable-builtin", true));
+
+        if (!installDefaults) {
+            return;
         }
+
+        Path marker = directory.resolve(".defaults-v1-installed");
+
+        if (Files.exists(marker)) {
+            return;
+        }
+
+        var existing = readSources(discoverFiles(directory));
+
+        int installed = 0;
+
+        for (String name : DEFAULT_JOBS) {
+            NamespacedKey id = new NamespacedKey("customplugin", name);
+
+            if (existing.containsKey(id)) {
+                continue;
+            }
+
+            Path target = directory.resolve(name + ".yml");
+
+            if (Files.exists(target)) {
+                plugin.getLogger().warning("Skipping default job " + id + ": file already exists: " + target.getFileName());
+                continue;
+            }
+
+            plugin.saveResource("jobs/" + name + ".yml", false);
+
+            installed++;
+        }
+
+        Files.createFile(marker);
+        plugin.getLogger().info("Installed " + installed + " default job definition(s).");
     }
 
     private List<Path> discoverFiles(Path directory) throws IOException {
@@ -193,5 +237,6 @@ public final class YamlJobLoader {
         }
     }
 
-    private record JobSource(Path file, NamespacedKey id, boolean enabled, YamlConfiguration configuration) {}
+    private record JobSource(Path file, NamespacedKey id, boolean enabled, YamlConfiguration configuration) {
+    }
 }

@@ -9,11 +9,17 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Sheep;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
@@ -28,6 +34,34 @@ public final class BuiltinJobConditions {
 
     public static void register(Plugin plugin, JobConditionRegistry registry, PlacedBlockTracker placedBlocks,
                                 MobSpawnTracker mobs) {
+        registry.register(plugin, type("caught-item", PlayerFishEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) ->
+                    event.getCaught() instanceof Item item && materials.contains(item.getItemStack().getType());
+        });
+
+        registry.register(plugin, type("caught-item-present", PlayerFishEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> (event.getCaught() instanceof Item) == expected;
+        });
+
+        registry.register(plugin, type("sheared-sheep", PlayerShearEntityEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> (event.getEntity() instanceof Sheep) == expected;
+        });
+
+        registry.register(plugin, type("bred-animal", EntityBreedEvent.class),
+                value -> {
+                    boolean expected = requireBoolean(value);
+                    return (context, event) -> (event.getEntity() instanceof Animals) == expected;
+                });
+
+        registry.register(plugin, type("harvested-item", PlayerHarvestBlockEvent.class), value -> {
+            Set<Material> accepted = parseItemMaterials(value);
+            return (context, event) ->
+                    event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0 && accepted.contains(item.getType()));
+        });
+
         registry.register(plugin, type("player-placed", BlockBreakEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) -> placedBlocks.isPlayerPlaced(event.getBlock()) == expected;
@@ -54,24 +88,6 @@ public final class BuiltinJobConditions {
             int minimum = requireInteger(value, 0);
             return (context, event) ->
                     event.getHarvestedBlock().getBlockData() instanceof Ageable crop && crop.getAge() >= minimum;
-        });
-
-        registry.register(plugin, type("harvested-item", PlayerHarvestBlockEvent.class), value -> {
-            Set<Material> materials = new HashSet<>();
-
-            for (String name : requireStrings(value)) {
-                Material material = Material.matchMaterial(name);
-                if (material == null || !material.isItem() || material.isAir()) {
-                    throw new IllegalArgumentException("Invalid harvested item: " + name);
-                }
-
-                materials.add(material);
-            }
-
-            Set<Material> accepted = Set.copyOf(materials);
-            return (context, event) ->
-                    event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0
-                            && accepted.contains(item.getType()));
         });
 
         registry.register(plugin, type("minimum-crop-age", BlockBreakEvent.class), value -> {
@@ -200,6 +216,22 @@ public final class BuiltinJobConditions {
             }
 
             materials.addAll(tag.getValues());
+        }
+
+        return Set.copyOf(materials);
+    }
+
+    private static Set<Material> parseItemMaterials(Object value) {
+        Set<Material> materials = new HashSet<>();
+
+        for (String name : requireStrings(value)) {
+            Material material = Material.matchMaterial(name);
+
+            if (material == null || !material.isItem() || material.isAir()) {
+                throw new IllegalArgumentException("Invalid item material: " + name);
+            }
+
+            materials.add(material);
         }
 
         return Set.copyOf(materials);

@@ -1,0 +1,55 @@
+id: "customplugin:excavator"
+enabled: true
+display-name: "Excavator"
+description: "Earn rewards by digging natural terrain."
+icon: IRON_SHOVEL
+permission: customplugin.jobs.excavator
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 75
+
+actions:
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ DIRT, GRASS_BLOCK ]
+    xp: 1
+    rewards:
+      money: "0.10"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ COARSE_DIRT, ROOTED_DIRT, SAND, RED_SAND ]
+    xp: 2
+    rewards:
+      money: "0.20"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ GRAVEL, MUD ]
+    xp: 3
+    rewards:
+      money: "0.30"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ SOUL_SAND, SOUL_SOIL ]
+    xp: 4
+    rewards:
+      money: "0.40"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: CLAY
+    xp: 5
+    rewards:
+      money: "0.50"

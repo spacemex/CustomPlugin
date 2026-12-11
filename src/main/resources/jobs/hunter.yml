@@ -1,0 +1,23 @@
+id: "customplugin:hunter"
+enabled: true
+display-name: "Hunter"
+description: "Earn rewards by defeating hostile creatures."
+icon: IRON_SWORD
+permission: customplugin.jobs.hunter
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 150
+
+actions:
+
+  - type: entity_kill
+    conditions:
+      hostile: true
+      mob-reward-eligible: true
+    xp: 15
+    rewards:
+      money: "1.50"

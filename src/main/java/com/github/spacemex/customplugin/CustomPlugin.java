@@ -6,9 +6,9 @@ import com.github.spacemex.customplugin.command.job.JobCommands;
 import com.github.spacemex.customplugin.compat.vault.ChatHook;
 import com.github.spacemex.customplugin.compat.vault.EconomyHook;
 import com.github.spacemex.customplugin.compat.vault.PermissionHook;
+import com.github.spacemex.customplugin.compat.vault.VaultLayer;
 import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
-import com.github.spacemex.customplugin.feature.jobs.builtin.BuiltinJobs;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
 import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
@@ -29,9 +29,7 @@ import java.util.logging.Level;
 
 public final class CustomPlugin extends JavaPlugin {
 
-    private EconomyHook economyHook;
-    private PermissionHook permissionHook;
-    private ChatHook chatHook;
+    private VaultLayer vault;
 
     private DefaultJobsService jobsService;
 
@@ -50,7 +48,13 @@ public final class CustomPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        initializeHooks();
+
+        if (!getServer().getPluginManager().isPluginEnabled("Vault")) {
+            getLogger().info("Vault unavailable. Vault integrations disabled.");
+        } else {
+            vault = new VaultLayer(new EconomyHook(this), new PermissionHook(this), new ChatHook(this));
+            getLogger().info("Vault integration initialized.");
+        }
 
         try {
             initializeDatabase();
@@ -77,29 +81,14 @@ public final class CustomPlugin extends JavaPlugin {
                 } catch (Exception e) {
                     getLogger().log(Level.SEVERE, "Failed to close database connection", e);
                 }
-                economyHook = null;
-                permissionHook = null;
-                chatHook = null;
+
+                vault = null;
             }
         }
     }
 
-    private void initializeHooks() {
-        if (!getServer().getPluginManager().isPluginEnabled("Vault")) {
-            getLogger().info("Vault unavailable. Vault integrations disabled.");
-            return;
-        }
-
-        economyHook = new EconomyHook(this);
-        permissionHook = new PermissionHook(this);
-        chatHook = new ChatHook(this);
-
-        getLogger().info("Vault integration initialized.");
-    }
-
     private void initializeDatabase() throws SQLException {
         databaseService = new DatabaseService(this);
-
         getLogger().info("Initialized database: " + databaseService.getType());
     }
 
@@ -128,7 +117,6 @@ public final class CustomPlugin extends JavaPlugin {
 
         BuiltinJobActions.register(this, jobsService.actions(), placedBlockTracker);
         BuiltinJobConditions.register(this, jobsService.conditions(), placedBlockTracker, mobSpawnTracker);
-        BuiltinJobs.register(this, jobsService, placedBlockTracker, mobSpawnTracker);
 
         getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
 
@@ -202,7 +190,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerBuiltinRewards() {
-        if (getEconomyHook() != null) {
+        if (vault.economyHook() != null) {
 
             jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this),
                     BuiltinRewardDeserializers::money);
@@ -232,27 +220,7 @@ public final class CustomPlugin extends JavaPlugin {
         return jobsService;
     }
 
-    public boolean hasEconomy() {
-        return economyHook != null && economyHook.isAvailable();
-    }
-
-    public boolean hasPermissions() {
-        return permissionHook != null && permissionHook.isAvailable();
-    }
-
-    public boolean hasChat() {
-        return chatHook != null && chatHook.isAvailable();
-    }
-
-    public EconomyHook getEconomyHook() {
-        return economyHook;
-    }
-
-    public PermissionHook getPermissionHook() {
-        return permissionHook;
-    }
-
-    public ChatHook getChatHook() {
-        return chatHook;
+    public VaultLayer getVault() {
+        return vault;
     }
 }

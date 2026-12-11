@@ -23,7 +23,7 @@ public final class VaultMoneyReward implements JobRewardHandler<BigDecimal> {
             return;
         }
 
-        var hook = plugin.getEconomyHook();
+        var hook = plugin.getVault().economyHook();
 
         if (hook == null) {
             return;

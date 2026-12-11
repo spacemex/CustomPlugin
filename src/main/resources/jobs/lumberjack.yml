@@ -1,0 +1,23 @@
+id: "customplugin:lumberjack"
+enabled: true
+display-name: "Lumberjack"
+description: "Earn rewards by harvesting trees."
+icon: IRON_AXE
+permission: customplugin.jobs.lumberjack
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 125
+
+actions:
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material-tag: "minecraft:logs"
+    xp: 10
+    rewards:
+      money: "1.00"

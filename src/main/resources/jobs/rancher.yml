@@ -1,0 +1,34 @@
+id: "customplugin:rancher"
+enabled: true
+display-name: "Rancher"
+description: "Earn rewards by raising and caring for animals."
+icon: SHEARS
+permission: customplugin.jobs.rancher
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 120
+
+actions:
+
+  - type: entity_breed
+    conditions:
+      bred-animal: true
+    xp: 25
+    rewards:
+      money: "2.50"
+
+  - type: entity_shear
+    conditions:
+      sheared-sheep: true
+    xp: 5
+    rewards:
+      money: "0.50"
+
+  - type: entity_tame
+    xp: 50
+    rewards:
+      money: "5.00"

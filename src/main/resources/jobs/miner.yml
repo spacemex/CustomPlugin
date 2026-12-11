@@ -1,0 +1,111 @@
+id: "customplugin:miner"
+enabled: true
+display-name: "Miner"
+description: "Earn rewards by mining ores and materials."
+icon: IRON_PICKAXE
+permission: customplugin.jobs.miner
+permission-default: true
+
+progression:
+  max-level: 100
+  experience-curve:
+    type: LINEAR
+    base: 100
+
+actions:
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ STONE, DEEPSLATE ]
+    xp: 1
+    rewards:
+      money: "0.10"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ COAL_ORE, DEEPSLATE_COAL_ORE ]
+    xp: 5
+    rewards:
+      money: "0.50"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ COPPER_ORE, DEEPSLATE_COPPER_ORE ]
+    xp: 8
+    rewards:
+      money: "0.80"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ IRON_ORE, DEEPSLATE_IRON_ORE ]
+    xp: 10
+    rewards:
+      money: "1.00"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ GOLD_ORE, DEEPSLATE_GOLD_ORE ]
+    xp: 20
+    rewards:
+      money: "2.00"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE ]
+    xp: 15
+    rewards:
+      money: "1.50"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ LAPIS_ORE, DEEPSLATE_LAPIS_ORE ]
+    xp: 15
+    rewards:
+      money: "1.50"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE ]
+    xp: 50
+    rewards:
+      money: "5.00"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: [ EMERALD_ORE, DEEPSLATE_EMERALD_ORE ]
+    xp: 75
+    rewards:
+      money: "7.50"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: NETHER_QUARTZ_ORE
+    xp: 8
+    rewards:
+      money: "0.80"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: NETHER_GOLD_ORE
+    xp: 10
+    rewards:
+      money: "1.00"
+
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: ANCIENT_DEBRIS
+    xp: 100
+    rewards:
+      money: "10.00"
