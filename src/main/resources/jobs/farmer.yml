@@ -1,0 +1,101 @@
+id: "customplugin:farmer"
+enabled: true
+display-name: "Farmer"
+description: "Earn rewards by farming and harvesting crops."
+icon: HAY_BALE
+permission: customplugin.jobs.farmer
+permission-default: true
+progression:
+  max-level: 200
+  experience-curve:
+    type: LINEAR
+    base: 150
+actions:
+  - type: block_break
+    conditions:
+      mature-crop: true
+      material: WHEAT
+      xp: 3
+      rewards:
+        money: "0.30"
+  - type: block_break
+    conditions:
+      mature-crop: true
+      material:
+        - POTATOES
+        - CARROTS
+      xp: 2
+      rewards:
+        money: "0.10"
+  - type: block_break
+    conditions:
+      mature-crop: true
+      material: BEETROOTS
+      xp: 5
+      rewards:
+        money: "0.75"
+  - type: block_break
+    conditions:
+      mature-crop: true
+      material: NETHER_WART
+      xp: 7
+      rewards:
+        money: "0.90"
+  - type: block_break
+    conditions:
+      mature-crop: true
+      material: COCOA
+      xp: 1
+      rewards:
+        money: "0.10"
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: MELON
+      xp: 5
+      rewards:
+        money: "0.30"
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: PUMPKIN
+      xp: 5
+      rewards:
+        money: "0.30"
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: SUGAR_CANE
+      xp: 1
+      rewards:
+        money: "0.05"
+  - type: block_break
+    conditions:
+      player-placed: false
+      material: KELP_PLANT
+      xp: 1
+      rewards:
+        money: "0.05"
+  - type: block_harvest
+    conditions:
+      minimum-crop-age: 3
+      material: SWEET_BERRY_BUSH
+      xp: 2
+      rewards:
+        money: "0.30"
+  - type: block_harvest
+    conditions:
+      minimum-crop-age: 2
+      material: SWEET_BERRY_BUSH
+      xp: 1
+      rewards:
+        money: "0.10"
+  - type: block_harvest
+    conditions:
+      mature-crop: true
+      material:
+        - CAVE_VINES
+        - CAVE_VINES_PLANT
+      xp: 2
+      rewards:
+        money: "0.50"

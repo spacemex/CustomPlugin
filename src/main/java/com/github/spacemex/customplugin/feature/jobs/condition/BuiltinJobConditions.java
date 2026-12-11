@@ -13,6 +13,7 @@ import org.bukkit.entity.Enemy;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
@@ -22,7 +23,8 @@ import java.util.Set;
 
 public final class BuiltinJobConditions {
 
-    private BuiltinJobConditions() {}
+    private BuiltinJobConditions() {
+    }
 
     public static void register(Plugin plugin, JobConditionRegistry registry, PlacedBlockTracker placedBlocks,
                                 MobSpawnTracker mobs) {
@@ -41,6 +43,35 @@ public final class BuiltinJobConditions {
                 boolean mature = crop.getAge() == crop.getMaximumAge();
                 return mature == expected;
             };
+        });
+
+        registry.register(plugin, type("harvest-material", PlayerHarvestBlockEvent.class), value -> {
+            Set<Material> materials = parseBlockMaterials(value);
+            return (context, event) -> materials.contains(event.getHarvestedBlock().getType());
+        });
+
+        registry.register(plugin, type("harvest-minimum-crop-age", PlayerHarvestBlockEvent.class), value -> {
+            int minimum = requireInteger(value, 0);
+            return (context, event) ->
+                    event.getHarvestedBlock().getBlockData() instanceof Ageable crop && crop.getAge() >= minimum;
+        });
+
+        registry.register(plugin, type("harvested-item", PlayerHarvestBlockEvent.class), value -> {
+            Set<Material> materials = new HashSet<>();
+
+            for (String name : requireStrings(value)) {
+                Material material = Material.matchMaterial(name);
+                if (material == null || !material.isItem() || material.isAir()) {
+                    throw new IllegalArgumentException("Invalid harvested item: " + name);
+                }
+
+                materials.add(material);
+            }
+
+            Set<Material> accepted = Set.copyOf(materials);
+            return (context, event) ->
+                    event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0
+                            && accepted.contains(item.getType()));
         });
 
         registry.register(plugin, type("minimum-crop-age", BlockBreakEvent.class), value -> {
