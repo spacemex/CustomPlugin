@@ -10,6 +10,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
 final class JobsProfileStore {
@@ -63,27 +64,36 @@ final class JobsProfileStore {
         dirtyProfiles.add(playerId);
     }
 
-    void poll() {
+    void poll(UnaryOperator<PlayerJobProfile> normalizer) {
         List<PlayerJobProfile> loadedProfiles = new ArrayList<>();
 
         var iterator = pendingLoads.entrySet().iterator();
 
         while (iterator.hasNext()) {
             var entry = iterator.next();
-
             UUID playerId = entry.getKey();
-
             var future = entry.getValue();
 
-            if (!future.isDone()) continue;
+            if (!future.isDone()) {
+                continue;
+            }
 
             try {
-                PlayerJobProfile profile = future.join();
+                PlayerJobProfile original = future.join();
+                PlayerJobProfile normalized = normalizer.apply(original);
 
-                profiles.put(playerId, profile);
-                loadedProfiles.add(profile);
+                profiles.put(playerId, normalized);
+
+                if (!original.equals(normalized)) {
+                    dirtyProfiles.add(playerId);
+                }
+
+                loadedProfiles.add(normalized);
+
             } catch (CompletionException e) {
                 plugin.getLogger().log(Level.WARNING, "Failed to load job profile: " + playerId, e.getCause());
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Failed to normalize job profile: " + playerId, e);
             }
 
             iterator.remove();
@@ -95,7 +105,6 @@ final class JobsProfileStore {
             plugin.getServer().getPluginManager().callEvent(new JobProfileLoadedEvent(profile));
         }
     }
-
     void flush() {
         finishSave();
 
@@ -146,5 +155,15 @@ final class JobsProfileStore {
         finishSave();
     }
 
+    void replaceProfile(PlayerJobProfile profile) {
+        UUID playerId = profile.playerId();
+        PlayerJobProfile previous = getProfile(playerId);
 
+        if (previous.equals(profile)) {
+            return;
+        }
+
+        profiles.put(playerId, profile);
+        dirtyProfiles.add(playerId);
+    }
 }

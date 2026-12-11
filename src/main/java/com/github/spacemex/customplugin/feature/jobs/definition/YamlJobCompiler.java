@@ -9,8 +9,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.permissions.PermissionDefault;
 
 import java.math.BigDecimal;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+
+import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
 
 public final class YamlJobCompiler {
 
@@ -28,10 +29,12 @@ public final class YamlJobCompiler {
             "actions"
     );
 
+    private final JobsService jobs;
     private final JobActionCompiler actionCompiler;
 
     public YamlJobCompiler(JobsService jobs) {
-        this.actionCompiler = new JobActionCompiler(Objects.requireNonNull(jobs));
+        this.jobs = Objects.requireNonNull(jobs);
+        this.actionCompiler = new JobActionCompiler(jobs);
     }
 
     public CompiledJobDefinition compile(ConfigurationSection config) {
@@ -96,16 +99,21 @@ public final class YamlJobCompiler {
 
         String type = requireString(section, "type");
 
-        return switch (type) {
-            case "LINEAR" -> {
-                validateFields(section, Set.of("type", "base"));
-                long base = requirePositiveLong(section, "base");
-                Math.multiplyExact(base, maxLevel - 1L);
-                yield level -> Math.multiplyExact(base, level);
-            }
+        if (!type.contains(":")) {
+            type = PLUGIN_ID + ":" + type.toLowerCase(Locale.ROOT);
+        }
 
-            default -> throw new IllegalArgumentException("Unknown experience curve: " + type);
-        };
+        NamespacedKey id = NamespacedKey.fromString(type);
+
+        if (id == null) {
+            throw new IllegalArgumentException("Invalid experience curve identifier: " + type);
+        }
+
+        Map<String, Object> parameters = new LinkedHashMap<>(section.getValues(false));
+
+        parameters.remove("type");
+
+        return jobs.curves().compile(id, maxLevel, parameters);
     }
 
     private static Material parseIcon(String value) {

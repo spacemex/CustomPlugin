@@ -8,7 +8,8 @@ import java.util.UUID;
 
 final class JobProgression {
 
-    private JobProgression() {}
+    private JobProgression() {
+    }
 
     static ExperienceGain award(UUID playerId, Job job, JobProgress progress, long amount) {
         if (amount <= 0) {
@@ -45,5 +46,31 @@ final class JobProgression {
         JobProgress updated = progress.withProgress(level, experience);
 
         return new ExperienceGain(playerId, job.id(), progress, updated, amount - remaining);
+    }
+
+    static JobProgress normalize(Job job, JobProgress progress) {
+        int level = progress.level();
+        long experience = progress.experience();
+
+        if (job.isMaxLevel(level)) {
+            return progress;
+        }
+
+        while (experience > 0 && !job.isMaxLevel(level)) {
+            long required = job.getRequiredExperience(level);
+
+            if (experience < required) {
+                break;
+            }
+
+            experience -= required;
+            level++;
+        }
+
+        if (level == progress.level() && experience == progress.experience()) {
+            return progress;
+        }
+
+        return progress.withProgress(level, experience);
     }
 }

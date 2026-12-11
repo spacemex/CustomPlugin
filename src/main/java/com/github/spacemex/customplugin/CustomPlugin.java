@@ -10,6 +10,7 @@ import com.github.spacemex.customplugin.compat.vault.VaultLayer;
 import com.github.spacemex.customplugin.feature.jobs.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
+import com.github.spacemex.customplugin.feature.jobs.curve.BuiltinExperienceCurves;
 import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
@@ -28,6 +29,8 @@ import java.util.Objects;
 import java.util.logging.Level;
 
 public final class CustomPlugin extends JavaPlugin {
+
+    public static String PLUGIN_ID = "customplugin";
 
     private VaultLayer vault;
 
@@ -117,6 +120,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         BuiltinJobActions.register(this, jobsService.actions(), placedBlockTracker);
         BuiltinJobConditions.register(this, jobsService.conditions(), placedBlockTracker, mobSpawnTracker);
+        BuiltinExperienceCurves.register(this, jobsService.curves());
 
         getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
 
@@ -136,6 +140,7 @@ public final class CustomPlugin extends JavaPlugin {
         getLogger().info("Registered " + jobsService.actions().getActions().size() + " job action(s).");
         getLogger().info("Registered " + jobsService.rewards().getTypes().size() + " job reward type(s).");
         getLogger().info("Registered " + jobsService.conditions().getTypes().size() + " job condition type(s).");
+        getLogger().info("Registered " + jobsService.curves().getTypes().size() + " experience curve type(s).");
     }
 
     private void shutdownJobs() {

@@ -28,9 +28,11 @@ public final class DefaultJobsService implements JobsService, Listener {
     private final DefaultJobActionRegistry actionRegistry;
     private final DefaultJobRewardRegistry rewardRegistry;
     private final DefaultJobConditionRegistry conditionRegistry;
+    private final DefaultExperienceCurveRegistry curveRegistry;
 
     public DefaultJobsService(Plugin plugin, int defaultLimit, JobRepository repository) {
         this.permissions = new JobPermissions(defaultLimit);
+        this.curveRegistry = new DefaultExperienceCurveRegistry();
         this.conditionRegistry = new DefaultJobConditionRegistry();
         this.rewardRegistry = new DefaultJobRewardRegistry();
         this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
@@ -51,6 +53,7 @@ public final class DefaultJobsService implements JobsService, Listener {
         actionRegistry.shutdown();
         rewardRegistry.shutdown();
         conditionRegistry.shutdown();
+        curveRegistry.shutdown();
 
         profiles.shutdown();
 
@@ -119,7 +122,14 @@ public final class DefaultJobsService implements JobsService, Listener {
 
     @Override
     public PlayerJobProfile getProfile(UUID playerId) {
-        return profiles.getProfile(playerId);
+        PlayerJobProfile current = profiles.getProfile(playerId);
+        PlayerJobProfile normalized = normalizeProfile(current);
+
+        if (normalized != current) {
+            profiles.replaceProfile(normalized);
+        }
+
+        return normalized;
     }
 
     @Override
@@ -228,7 +238,7 @@ public final class DefaultJobsService implements JobsService, Listener {
     }
 
     public void pollProfiles() {
-        profiles.poll();
+        profiles.poll(this::normalizeProfile);
     }
 
     public void saveProfiles() {
@@ -259,11 +269,50 @@ public final class DefaultJobsService implements JobsService, Listener {
         actionRegistry.unregisterActions(owner);
         rewardRegistry.unregisterAll(owner);
         conditionRegistry.unregisterAll(owner);
+        curveRegistry.unregisterAll(owner);
     }
 
     @Override
     public DefaultJobConditionRegistry conditions() {
         return conditionRegistry;
+    }
+
+    @Override
+    public DefaultExperienceCurveRegistry curves() {
+        return curveRegistry;
+    }
+
+    private PlayerJobProfile normalizeProfile(PlayerJobProfile profile) {
+        Map<NamespacedKey, JobProgress> updated = null;
+
+        for (var entry : profile.jobs().entrySet()) {
+            NamespacedKey jobId = entry.getKey();
+            JobProgress previous = entry.getValue();
+
+            Job job = getJob(jobId).orElse(null);
+
+            if (job == null) {
+                continue;
+            }
+
+            JobProgress normalized = JobProgression.normalize(job, previous);
+
+            if (normalized.equals(previous)) {
+                continue;
+            }
+
+            if (updated == null) {
+                updated = new HashMap<>(profile.jobs());
+            }
+
+            updated.put(jobId, normalized);
+        }
+
+        if (updated == null) {
+            return profile;
+        }
+
+        return new PlayerJobProfile(profile.playerId(), updated);
     }
 
     private record RegisteredJob(Plugin owner, Job job) {
