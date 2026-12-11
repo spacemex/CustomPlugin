@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -7,17 +7,17 @@ import org.bukkit.plugin.Plugin;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-final class JobRewardPolicy {
+public final class JobRewardPolicy {
 
     private static final String ROOT = "jobs.rewards.";
 
     private final Plugin plugin;
 
-    JobRewardPolicy(Plugin plugin) {
+    public JobRewardPolicy(Plugin plugin) {
         this.plugin = plugin;
     }
 
-    Settings resolve(Player player, NamespacedKey jobId, NamespacedKey actionId) {
+    public Settings resolve(Player player, NamespacedKey jobId, NamespacedKey actionId) {
         var config = plugin.getConfig();
 
         BigDecimal xpMultiplier = decimal(config.get(ROOT + "experience-multiplier"), BigDecimal.ONE);
@@ -68,17 +68,17 @@ final class JobRewardPolicy {
         return result;
     }
 
-    record Settings(BigDecimal xpMultiplier, BigDecimal moneyMultiplier, BigDecimal moneyPerXp,
+    public record Settings(BigDecimal xpMultiplier, BigDecimal moneyMultiplier, BigDecimal moneyPerXp,
                     BigDecimal levelUpBonus) {
-        long calculateExperience(long baseExperience) {
+        public long calculateExperience(long baseExperience) {
             return BigDecimal.valueOf(baseExperience).multiply(xpMultiplier).setScale(0, RoundingMode.DOWN).longValueExact();
         }
 
-        BigDecimal calculateLegacyMoney(long baseExperience) {
+        public BigDecimal calculateLegacyMoney(long baseExperience) {
             return moneyPerXp.multiply(BigDecimal.valueOf(baseExperience));
         }
 
-        BigDecimal calculateMoney(BigDecimal baseMoney, int levelsGained) {
+        public BigDecimal calculateMoney(BigDecimal baseMoney, int levelsGained) {
             return baseMoney.add(levelUpBonus.multiply(BigDecimal.valueOf(levelsGained))).multiply(moneyMultiplier);
         }
     }

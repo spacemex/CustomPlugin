@@ -1,6 +1,6 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.curve;
 
-import com.github.spacemex.customplugin.api.jobs.ExperienceCurve;
+import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
 import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurveFactory;
 import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurveRegistry;
 import org.bukkit.Bukkit;
@@ -105,12 +105,12 @@ public final class DefaultExperienceCurveRegistry implements ExperienceCurveRegi
         };
     }
 
-    void unregisterAll(Plugin owner) {
+    public void unregisterAll(Plugin owner) {
         requireMainThread();
         curves.values().removeIf(registered -> registered.owner() == owner);
     }
 
-    void shutdown() {
+    public void shutdown() {
         curves.clear();
     }
 

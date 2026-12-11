@@ -2,8 +2,8 @@ package com.github.spacemex.customplugin.feature.jobs.storage;
 
 import com.github.spacemex.customplugin.api.jobs.JobProgress;
 import com.github.spacemex.customplugin.api.jobs.PlayerJobProfile;
-import com.github.spacemex.customplugin.storage.DatabaseService;
-import com.github.spacemex.customplugin.storage.DatabaseType;
+import com.github.spacemex.customplugin.core.database.DatabaseService;
+import com.github.spacemex.customplugin.core.database.DatabaseType;
 import org.bukkit.NamespacedKey;
 
 import java.sql.SQLException;

@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;

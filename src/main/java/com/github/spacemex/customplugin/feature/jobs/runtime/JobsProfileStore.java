@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.JobProgress;
 import com.github.spacemex.customplugin.api.jobs.PlayerJobProfile;

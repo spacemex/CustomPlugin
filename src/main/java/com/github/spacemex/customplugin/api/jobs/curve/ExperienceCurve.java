@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.api.jobs;
+package com.github.spacemex.customplugin.api.jobs.curve;
 
 @FunctionalInterface
 public interface ExperienceCurve {

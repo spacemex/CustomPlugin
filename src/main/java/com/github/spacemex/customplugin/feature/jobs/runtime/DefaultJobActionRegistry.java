@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.ExperienceGain;
 import com.github.spacemex.customplugin.api.jobs.Job;
@@ -171,11 +171,11 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         return action != null && action.rules().remove(jobId) != null;
     }
 
-    void removeJob(NamespacedKey jobId) {
+    public void removeJob(NamespacedKey jobId) {
         actions.values().forEach(action -> action.rules().remove(jobId));
     }
 
-    void unregisterActions(Plugin owner) {
+    public void unregisterActions(Plugin owner) {
         for (RegisteredAction action : List.copyOf(actions.values())) {
             if (action.owner() == owner) {
                 unregisterAction(owner, action.type().id());

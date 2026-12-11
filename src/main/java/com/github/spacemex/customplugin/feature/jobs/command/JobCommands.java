@@ -1,9 +1,9 @@
-package com.github.spacemex.customplugin.command.job;
+package com.github.spacemex.customplugin.feature.jobs.command;
 
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.feature.jobs.gui.JobsMenu;
-import com.github.spacemex.customplugin.gui.GuiManager;
+import com.github.spacemex.customplugin.core.gui.GuiManager;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;

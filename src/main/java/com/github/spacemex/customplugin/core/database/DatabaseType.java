@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.storage;
+package com.github.spacemex.customplugin.core.database;
 
 public enum DatabaseType {
     SQLITE,

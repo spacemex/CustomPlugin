@@ -1,10 +1,12 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.*;
 import com.github.spacemex.customplugin.api.jobs.event.JobExperienceGainEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobJoinEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobLeaveEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobLevelUpEvent;
+import com.github.spacemex.customplugin.feature.jobs.curve.DefaultExperienceCurveRegistry;
+import com.github.spacemex.customplugin.feature.jobs.condition.DefaultJobConditionRegistry;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;

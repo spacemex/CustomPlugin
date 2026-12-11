@@ -1,6 +1,6 @@
 package com.github.spacemex.customplugin.feature.jobs.definition;
 
-import com.github.spacemex.customplugin.api.jobs.ExperienceCurve;
+import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import org.bukkit.Material;

@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.reward.*;
 import org.bukkit.Bukkit;
@@ -67,7 +67,7 @@ public final class DefaultJobRewardRegistry implements JobRewardRegistry {
         return rewards.values().stream().<JobRewardType<?>>map(RegisteredReward::type).toList();
     }
 
-    void grant(JobRewardContext context, JobReward<?> reward) {
+    public void grant(JobRewardContext context, JobReward<?> reward) {
         requireMainThread();
         RegisteredReward registered = rewards.get(reward.type().id());
 
@@ -86,12 +86,12 @@ public final class DefaultJobRewardRegistry implements JobRewardRegistry {
         registered.handler().accept(context, reward.value());
     }
 
-    void unregisterAll(Plugin owner) {
+    public void unregisterAll(Plugin owner) {
         requireMainThread();
         rewards.values().removeIf(reward -> reward.owner() == owner);
     }
 
-    void shutdown() {
+    public void shutdown() {
         rewards.clear();
     }
 

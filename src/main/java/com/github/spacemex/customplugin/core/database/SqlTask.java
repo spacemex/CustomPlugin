@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.storage;
+package com.github.spacemex.customplugin.core.database;
 
 import java.sql.Connection;
 import java.sql.SQLException;

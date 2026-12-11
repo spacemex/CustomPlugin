@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.feature.jobs;
+package com.github.spacemex.customplugin.feature.jobs.condition;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActionType;
 import com.github.spacemex.customplugin.api.jobs.condition.JobCondition;
@@ -102,13 +102,13 @@ public final class DefaultJobConditionRegistry implements JobConditionRegistry {
         });
     }
 
-    void unregisterAll(Plugin owner) {
+    public void unregisterAll(Plugin owner) {
         requireMainThread();
 
         conditions.values().removeIf(registered -> registered.owner() == owner);
     }
 
-    void shutdown() {
+    public void shutdown() {
         conditions.clear();
     }
 

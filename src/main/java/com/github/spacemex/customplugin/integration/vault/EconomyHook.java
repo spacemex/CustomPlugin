@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.compat.vault;
+package com.github.spacemex.customplugin.integration.vault;
 
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.plugin.Plugin;

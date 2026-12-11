@@ -1,4 +1,4 @@
-package com.github.spacemex.customplugin.gui;
+package com.github.spacemex.customplugin.core.gui;
 
 import java.util.List;
 

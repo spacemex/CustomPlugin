@@ -1,6 +1,5 @@
 package com.github.spacemex.customplugin.api.jobs.curve;
 
-import com.github.spacemex.customplugin.api.jobs.ExperienceCurve;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
 

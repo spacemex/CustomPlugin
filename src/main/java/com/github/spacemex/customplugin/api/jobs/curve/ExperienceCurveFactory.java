@@ -1,7 +1,5 @@
 package com.github.spacemex.customplugin.api.jobs.curve;
 
-import com.github.spacemex.customplugin.api.jobs.ExperienceCurve;
-
 import java.util.Map;
 
 @FunctionalInterface
