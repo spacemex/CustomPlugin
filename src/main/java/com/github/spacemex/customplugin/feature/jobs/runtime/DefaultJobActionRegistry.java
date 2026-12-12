@@ -7,6 +7,7 @@ import com.github.spacemex.customplugin.api.jobs.action.JobActionRegistry;
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRule;
 import com.github.spacemex.customplugin.api.jobs.action.JobActionType;
 import com.github.spacemex.customplugin.api.jobs.reward.*;
+import com.github.spacemex.customplugin.feature.jobs.definition.CompiledJobAction;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
@@ -39,7 +40,8 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
 
     @Override
     public <E extends Event> void registerAction(Plugin owner, JobActionType<E> type, Function<E, Player> playerResolver) {
-        registerAction(owner, type, playerResolver, event -> {});
+        registerAction(owner, type, playerResolver, event -> {
+        });
     }
 
     @Override
@@ -221,7 +223,8 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
             throw new IllegalArgumentException("Action already registered: " + type.id());
         }
 
-        Listener listener = new Listener() {};
+        Listener listener = new Listener() {
+        };
 
         RegisteredAction registered = new RegisteredAction(owner, type, listener, new LinkedHashMap<>());
 
@@ -299,9 +302,57 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         }
     }
 
+    void replaceJobRules(Set<NamespacedKey> replacedJobIds, Collection<CompiledJobAction<?>> replacements) {
+        requireMainThread();
+
+        Map<NamespacedKey, Map<NamespacedKey, RegisteredRule>> staged = new LinkedHashMap<>();
+
+        for (var entry : actions.entrySet()) {
+            Map<NamespacedKey, RegisteredRule> rules = new LinkedHashMap<>(entry.getValue().rules());
+            replacedJobIds.forEach(rules::remove);
+            staged.put(entry.getKey(), rules);
+        }
+
+        for (CompiledJobAction<?> compiled : replacements) {
+            if (!replacedJobIds.contains(compiled.jobId())) {
+                throw new IllegalArgumentException("Unexpected replacement job: " + compiled.jobId());
+            }
+
+            JobActionType<?> type = compiled.action();
+            RegisteredAction registered = actions.get(type.id());
+
+            if (registered == null) {
+                throw new IllegalArgumentException("Unknown action: " + type.id());
+            }
+
+            if (!registered.type().equals(type)) {
+                throw new IllegalArgumentException("Action type mismatch: " + type.id());
+            }
+
+            var rules = staged.get(type.id());
+            RegisteredRule previous = rules.putIfAbsent(compiled.jobId(), wrapCompiledRule(compiled));
+
+            if (previous != null) {
+                throw new IllegalArgumentException("Duplicate action rule for " + compiled.jobId() + ": " + type.id());
+            }
+        }
+
+        for (var entry : staged.entrySet()) {
+            var rules = actions.get(entry.getKey()).rules();
+            rules.clear();
+            rules.putAll(entry.getValue());
+        }
+    }
+
+    private <E extends Event> RegisteredRule wrapCompiledRule(CompiledJobAction<E> compiled) {
+        return new RegisteredRule((player, event) -> compiled.rule()
+                .getRewards(player, compiled.action().eventType().cast(event)), false);
+    }
+
     private record RegisteredRule(JobRewardRule<Event> rule, boolean legacy) {
     }
 
     private record RegisteredAction(Plugin owner, JobActionType<?> type, Listener listener,
-                                    Map<NamespacedKey, RegisteredRule> rules) {}
+                                    Map<NamespacedKey, RegisteredRule> rules) {
+    }
 }

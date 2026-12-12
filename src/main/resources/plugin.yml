@@ -24,7 +24,7 @@ commands:
 permissions:
   customplugin.*:
     description: Full control and unrestricted access to the plugin
-    default: false
+    default: op
 
   customplugin.command.jobs:
     description: Allows players to use the jobs command.
@@ -40,6 +40,8 @@ permissions:
       customplugin.jobs.admin.membership: true
       customplugin.jobs.admin.reset: true
       customplugin.jobs.admin.save: true
+      customplugin.jobs.admin.validate: true
+      customplugin.jobs.admin.reload: true
 
   customplugin.jobs.admin.info:
     description: Allows inspecting player job profiles.
@@ -63,6 +65,14 @@ permissions:
 
   customplugin.jobs.admin.save:
     description: Allows requesting job profile saves.
+    default: false
+
+  customplugin.jobs.admin.validate:
+    description: Allows validating YAML job definitions.
+    default: false
+
+  customplugin.jobs.admin.reload:
+    description: Allows reloading YAML job definitions.
     default: false
 
   customplugin.jobs.limit.unlimited:

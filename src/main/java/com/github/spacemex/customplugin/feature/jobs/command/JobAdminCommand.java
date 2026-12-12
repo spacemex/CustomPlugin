@@ -6,6 +6,8 @@ import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.api.jobs.administration.JobAdminOperation;
 import com.github.spacemex.customplugin.api.jobs.administration.JobAdminResult;
 import com.github.spacemex.customplugin.api.jobs.administration.JobAdministrationService;
+import com.github.spacemex.customplugin.feature.jobs.definition.JobReloadResult;
+import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
@@ -26,17 +28,21 @@ public final class JobAdminCommand {
             "join", "membership",
             "leave", "membership",
             "reset", "reset",
-            "save", "save"
+            "save", "save",
+            "validate", "validate",
+            "reload", "reload"
     );
 
     private final JobsService jobs;
+    private final YamlJobLoader jobLoader;
     private final JobAdministrationService administration;
     private final Logger logger;
 
-    public JobAdminCommand(JobsService jobs, Logger logger) {
+    public JobAdminCommand(JobsService jobs, Logger logger, YamlJobLoader jobLoader) {
         this.jobs = Objects.requireNonNull(jobs);
         this.administration = jobs.administration();
         this.logger = Objects.requireNonNull(logger);
+        this.jobLoader = Objects.requireNonNull(jobLoader);
     }
 
     public boolean canUse(CommandSender sender) {
@@ -85,6 +91,8 @@ public final class JobAdminCommand {
                 case "join" -> handleMembership(sender, args, JobAdminOperation.FORCE_JOIN);
                 case "leave" -> handleMembership(sender, args, JobAdminOperation.FORCE_LEAVE);
                 case "reset" -> handleMembership(sender, args, JobAdminOperation.RESET);
+                case "validate" -> handleReload(sender, args, false);
+                case "reload" -> handleReload(sender, args, true);
             }
         } catch (IllegalArgumentException e) {
             error(sender, e.getMessage());
@@ -306,6 +314,14 @@ public final class JobAdminCommand {
             sender.sendMessage("/jobs admin save");
         }
 
+        if (hasPermission(sender, "validate")) {
+            sender.sendMessage("/jobs admin validate");
+        }
+
+        if (hasPermission(sender, "reload")) {
+            sender.sendMessage("/jobs admin reload");
+        }
+
         sender.sendMessage(ChatColor.GRAY + "Use a UUID for offline players.");
     }
 
@@ -324,7 +340,7 @@ public final class JobAdminCommand {
             return List.of();
         }
 
-        if (command.equals("save")) {
+        if (command.equals("save") || command.equals("reload") || command.equals("validate")) {
             return List.of();
         }
 
@@ -349,6 +365,44 @@ public final class JobAdminCommand {
         }
 
         return List.of();
+    }
+
+    private void handleReload(CommandSender sender, String[] args, boolean apply) {
+        String command = apply ? "reload" : "validate";
+
+        if (args.length != 1) {
+            error(sender, "Usage: /jobs admin " + command);
+            return;
+        }
+
+        JobReloadResult result = apply ? jobLoader.reload() : jobLoader.validate();
+
+        if (!result.isSuccessful()) {
+            sender.sendMessage(ChatColor.RED + "Job " + command + " failed with " + result.errors().size() + " error(s).");
+
+            for (String message : result.errors()) {
+                sender.sendMessage(ChatColor.GRAY + "- " + ChatColor.RED + message);
+            }
+
+            sender.sendMessage(ChatColor.YELLOW + "No YAML job replacements were applied.");
+
+            logger.warning("[Jobs Admin] " + sender.getName() + " failed to " + command + " YAML jobs: " + result.errors());
+
+            return;
+        }
+
+        if (!result.applied()) {
+            sender.sendMessage(ChatColor.GREEN + "Job configuration is valid!");
+            sender.sendMessage(ChatColor.GRAY + "Enabled job definitions: " + result.candidateCount());
+            sender.sendMessage(ChatColor.YELLOW + "No changes were applied.");
+
+            return;
+        }
+
+        sender.sendMessage(ChatColor.GREEN + "Successfully reloaded YAML jobs!");
+        sender.sendMessage(ChatColor.GRAY + "YAML jobs: " + result.previousCount() + " -> " + result.candidateCount());
+
+        logger.info("[Jobs Admin] " + sender.getName() + " reloaded YAML jobs.");
     }
 
     private List<String> filter(Collection<String> values, String input) {

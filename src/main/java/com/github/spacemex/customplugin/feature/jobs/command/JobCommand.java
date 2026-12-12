@@ -3,6 +3,7 @@ package com.github.spacemex.customplugin.feature.jobs.command;
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
 import com.github.spacemex.customplugin.feature.jobs.gui.JobsMenu;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
@@ -26,10 +27,10 @@ public final class JobCommand implements CommandExecutor, TabCompleter {
     private final GuiManager guiManager;
     private final JobAdminCommand adminCommand;
 
-    public JobCommand(JobsService jobs, GuiManager guiManager, Logger logger) {
+    public JobCommand(JobsService jobs, GuiManager guiManager, Logger logger, YamlJobLoader jobLoader) {
         this.jobs = jobs;
         this.guiManager = guiManager;
-        this.adminCommand = new JobAdminCommand(jobs, logger);
+        this.adminCommand = new JobAdminCommand(jobs, logger, jobLoader);
     }
 
     @Override

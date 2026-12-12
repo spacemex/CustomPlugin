@@ -8,6 +8,8 @@ import com.github.spacemex.customplugin.api.jobs.event.JobLeaveEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobLevelUpEvent;
 import com.github.spacemex.customplugin.feature.jobs.condition.DefaultJobConditionRegistry;
 import com.github.spacemex.customplugin.feature.jobs.curve.DefaultExperienceCurveRegistry;
+import com.github.spacemex.customplugin.feature.jobs.definition.CompiledJobAction;
+import com.github.spacemex.customplugin.feature.jobs.definition.CompiledJobDefinition;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -323,6 +325,54 @@ public final class DefaultJobsService implements JobsService, Listener {
         }
 
         return new PlayerJobProfile(profile.playerId(), updated);
+    }
+
+    public void replaceYamlJobs(Plugin owner, Map<NamespacedKey, Job> previousJobs, Collection<CompiledJobDefinition> replacements) {
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("Jobs must be replaced on the server thread");
+        }
+
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(previousJobs);
+        Objects.requireNonNull(replacements);
+
+        Map<NamespacedKey, RegisteredJob> staged = new LinkedHashMap<>(jobs);
+        Set<NamespacedKey> replacedIds = new HashSet<>();
+        List<CompiledJobAction<?>> compiledActions = new ArrayList<>();
+
+        for (var entry : previousJobs.entrySet()) {
+            NamespacedKey id = entry.getKey();
+            RegisteredJob registered = staged.get(id);
+
+            if (registered == null || registered.owner() != owner || registered.job() != entry.getValue()) {
+                throw new IllegalStateException("Job registration changed unexpectedly: " + id);
+            }
+
+            staged.remove(id);
+            replacedIds.add(id);
+        }
+
+        for (CompiledJobDefinition definition : replacements) {
+            Job job = definition.job();
+
+            if (job.id().toString().length() > 255) {
+                throw new IllegalArgumentException("Job identifier exceeds 255 characters: " + job.id());
+            }
+
+            RegisteredJob existing = staged.putIfAbsent(job.id(), new RegisteredJob(owner, job));
+
+            if (existing != null) {
+                throw new IllegalArgumentException("Job identifier already registered: " + job.id());
+            }
+
+            replacedIds.add(job.id());
+            compiledActions.addAll(definition.actions());
+        }
+
+        actionRegistry.replaceJobRules(replacedIds, compiledActions);
+
+        jobs.clear();
+        jobs.putAll(staged);
     }
 
     private record RegisteredJob(Plugin owner, Job job) {
