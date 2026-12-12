@@ -13,6 +13,7 @@ repositories {
     mavenCentral()
     maven(url = uri("https://hub.spigotmc.org/nexus/content/repositories/snapshots/"))
     maven(url = uri("https://jitpack.io/"))
+    maven(url = uri("https://repo.extendedclip.com/releases/"))
 }
 
 val shade by configurations.creating
@@ -24,6 +25,7 @@ configurations.implementation {
 dependencies {
     compileOnly("org.spigotmc:spigot-api:$minecraftVersion-R0.1-SNAPSHOT")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
+    compileOnly("me.clip:placeholderapi:2.12.3")
 
     compileOnly("com.zaxxer:HikariCP:7.1.0")
     compileOnly("org.xerial:sqlite-jdbc:3.54.1.0")

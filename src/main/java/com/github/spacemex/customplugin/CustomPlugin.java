@@ -16,6 +16,7 @@ import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
 import com.github.spacemex.customplugin.feature.jobs.runtime.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.runtime.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
+import com.github.spacemex.customplugin.integration.placeholder_api.PapiIntegration;
 import com.github.spacemex.customplugin.integration.vault.ChatHook;
 import com.github.spacemex.customplugin.integration.vault.EconomyHook;
 import com.github.spacemex.customplugin.integration.vault.PermissionHook;
@@ -33,6 +34,7 @@ public final class CustomPlugin extends JavaPlugin {
     public static String PLUGIN_ID = "customplugin";
 
     private VaultIntegration vault;
+    private PapiIntegration papi;
 
     private DefaultJobsService jobsService;
 
@@ -57,6 +59,13 @@ public final class CustomPlugin extends JavaPlugin {
         } else {
             vault = new VaultIntegration(new EconomyHook(this), new PermissionHook(this), new ChatHook(this));
             getLogger().info("Vault integration initialized.");
+        }
+
+        if (!getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            getLogger().info("PlaceholderAPI unavailable. PlaceholderAPI integrations disabled.");
+        } else {
+            papi = new PapiIntegration(this);
+            getLogger().info("PlaceholderAPI integration initialized.");
         }
 
         try {
@@ -226,5 +235,9 @@ public final class CustomPlugin extends JavaPlugin {
 
     public VaultIntegration getVault() {
         return vault;
+    }
+
+    public PapiIntegration getPapi() {
+        return papi;
     }
 }
