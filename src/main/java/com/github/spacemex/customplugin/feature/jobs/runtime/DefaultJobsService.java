@@ -1,12 +1,13 @@
 package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.*;
+import com.github.spacemex.customplugin.api.jobs.administration.JobAdministrationService;
 import com.github.spacemex.customplugin.api.jobs.event.JobExperienceGainEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobJoinEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobLeaveEvent;
 import com.github.spacemex.customplugin.api.jobs.event.JobLevelUpEvent;
-import com.github.spacemex.customplugin.feature.jobs.curve.DefaultExperienceCurveRegistry;
 import com.github.spacemex.customplugin.feature.jobs.condition.DefaultJobConditionRegistry;
+import com.github.spacemex.customplugin.feature.jobs.curve.DefaultExperienceCurveRegistry;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -31,6 +32,7 @@ public final class DefaultJobsService implements JobsService, Listener {
     private final DefaultJobRewardRegistry rewardRegistry;
     private final DefaultJobConditionRegistry conditionRegistry;
     private final DefaultExperienceCurveRegistry curveRegistry;
+    private final JobAdministrationService administrationService;
 
     public DefaultJobsService(Plugin plugin, int defaultLimit, JobRepository repository) {
         this.permissions = new JobPermissions(defaultLimit);
@@ -39,6 +41,7 @@ public final class DefaultJobsService implements JobsService, Listener {
         this.rewardRegistry = new DefaultJobRewardRegistry();
         this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
         this.profiles = new JobProfileStore(plugin, repository);
+        this.administrationService = new DefaultJobAdministrationService(this, profiles);
     }
 
     @Override
@@ -282,6 +285,11 @@ public final class DefaultJobsService implements JobsService, Listener {
     @Override
     public DefaultExperienceCurveRegistry curves() {
         return curveRegistry;
+    }
+
+    @Override
+    public JobAdministrationService administration() {
+        return administrationService;
     }
 
     private PlayerJobProfile normalizeProfile(PlayerJobProfile profile) {

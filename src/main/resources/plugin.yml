@@ -16,9 +16,9 @@ libraries:
 commands:
   jobs:
     description: Browse and manage your jobs.
-    usage: /jobs [gui|help|list|join|leave|info|profile]
+    usage: /jobs [gui|help|list|join|leave|info|profile|admin]
     permission: customplugin.command.jobs
-    aliases: [job]
+    aliases: [ job ]
 
 permissions:
   customplugin.*:
@@ -28,6 +28,41 @@ permissions:
   customplugin.command.jobs:
     description: Allows players to use the jobs command.
     default: true
+
+  customplugin.jobs.admin:
+    description: Grants full access to jobs administration.
+    default: op
+    children:
+      customplugin.jobs.admin.info: true
+      customplugin.jobs.admin.xp: true
+      customplugin.jobs.admin.level: true
+      customplugin.jobs.admin.membership: true
+      customplugin.jobs.admin.reset: true
+      customplugin.jobs.admin.save: true
+
+  customplugin.jobs.admin.info:
+    description: Allows inspecting player job profiles.
+    default: false
+
+  customplugin.jobs.admin.xp:
+    description: Allows modifying player job experience.
+    default: false
+
+  customplugin.jobs.admin.level:
+    description: Allows modifying player job levels.
+    default: false
+
+  customplugin.jobs.admin.membership:
+    description: Allows managing player job membership.
+    default: false
+
+  customplugin.jobs.admin.reset:
+    description: Allows resetting player job progression.
+    default: false
+
+  customplugin.jobs.admin.save:
+    description: Allows requesting job profile saves.
+    default: false
 
   customplugin.jobs.limit.unlimited:
     description: Allows unlimited active jobs

@@ -179,8 +179,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerCommands() {
-        JobCommand jobCommands = new JobCommand(jobsService, guiManager);
-
+        JobCommand jobCommands = new JobCommand(jobsService, guiManager, getLogger());
         var command = Objects.requireNonNull(getCommand("jobs"));
 
         command.setExecutor(jobCommands);

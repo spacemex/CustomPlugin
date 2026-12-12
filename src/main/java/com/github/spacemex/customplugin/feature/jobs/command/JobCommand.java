@@ -13,22 +13,33 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.logging.Logger;
+
 
 public final class JobCommand implements CommandExecutor, TabCompleter {
 
     private final JobsService jobs;
     private final GuiManager guiManager;
+    private final JobAdminCommand adminCommand;
 
-    public JobCommand(JobsService jobs, GuiManager guiManager) {
+    public JobCommand(JobsService jobs, GuiManager guiManager, Logger logger) {
         this.jobs = jobs;
         this.guiManager = guiManager;
+        this.adminCommand = new JobAdminCommand(jobs, logger);
     }
 
     @Override
     public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label,
                              @NonNull String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
+            adminCommand.execute(sender, Arrays.copyOfRange(args, 1, args.length));
+            return true;
+        }
+
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Only players can run this command.");
             return true;
@@ -80,6 +91,10 @@ public final class JobCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ChatColor.YELLOW + "/jobs profile" + ChatColor.GRAY + " - View your jobs");
         player.sendMessage(ChatColor.YELLOW + "/jobs gui" + ChatColor.GRAY + " - Open Jobs menu");
         player.sendMessage(ChatColor.YELLOW + "/jobs help" + ChatColor.GRAY + " - Display commands");
+
+        if (adminCommand.canUse(player)) {
+            player.sendMessage(ChatColor.YELLOW + "/jobs admin" + ChatColor.GRAY + " - Administration commands");
+        }
     }
 
     private void handleList(Player player) {
@@ -233,12 +248,34 @@ public final class JobCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String alias,
                                       @NonNull String[] args) {
-        if (!(sender instanceof Player player)) {
-            return List.of();
+        if (args.length > 1 && args[0].equalsIgnoreCase("admin")) {
+            return adminCommand.tabComplete(sender, Arrays.copyOfRange(args, 1, args.length));
         }
 
         if (args.length == 1) {
-            return filterCompletions(List.of("gui", "help", "list", "join", "leave", "info", "profile"), args[0]);
+            List<String> completions = new ArrayList<>();
+
+            if (sender instanceof Player) {
+                completions.addAll(List.of(
+                        "gui",
+                        "help",
+                        "list",
+                        "join",
+                        "leave",
+                        "info",
+                        "profile"
+                ));
+            }
+
+            if (adminCommand.canUse(sender)) {
+                completions.add("admin");
+            }
+
+            return filterCompletions(completions, args[0]);
+        }
+
+        if (!(sender instanceof Player player)) {
+            return List.of();
         }
 
         if (args.length == 2) {
@@ -247,13 +284,14 @@ public final class JobCommand implements CommandExecutor, TabCompleter {
                     if (!jobs.isProfileLoaded(player)) {
                         yield List.of();
                     }
-                    yield jobs.getAccessibleJobs(player).stream().filter(job -> !jobs.hasActiveJob(player, job.id()))
-                            .map(job -> job.id().toString()).toList();
+
+                    yield jobs.getAccessibleJobs(player).stream().filter(job -> !jobs.hasActiveJob(player, job.id())).map(job -> job.id().toString()).toList();
                 }
                 case "leave" -> {
                     if (!jobs.isProfileLoaded(player)) {
                         yield List.of();
                     }
+
                     yield jobs.getProfile(player).getActiveJobs().stream().map(NamespacedKey::toString).toList();
                 }
                 case "info" -> jobs.getAccessibleJobs(player).stream().map(job -> job.id().toString()).toList();

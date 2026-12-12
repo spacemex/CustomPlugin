@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.api.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActionRegistry;
+import com.github.spacemex.customplugin.api.jobs.administration.JobAdministrationService;
 import com.github.spacemex.customplugin.api.jobs.condition.JobConditionRegistry;
 import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurveRegistry;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewardRegistry;
@@ -67,6 +68,8 @@ public interface JobsService {
     JobConditionRegistry conditions();
 
     ExperienceCurveRegistry curves();
+
+    JobAdministrationService administration();
 
     default boolean isProfileLoaded(Player player) {
         return isProfileLoaded(player.getUniqueId());
