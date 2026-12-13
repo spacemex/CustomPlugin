@@ -11,9 +11,7 @@ import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
-import com.github.spacemex.customplugin.feature.jobs.reward.BuiltinRewardDeserializers;
-import com.github.spacemex.customplugin.feature.jobs.reward.ItemReward;
-import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
+import com.github.spacemex.customplugin.feature.jobs.reward.*;
 import com.github.spacemex.customplugin.feature.jobs.runtime.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.runtime.DefaultJobsService;
 import com.github.spacemex.customplugin.feature.jobs.storage.JobRepository;
@@ -214,6 +212,8 @@ public final class CustomPlugin extends JavaPlugin {
         }
 
         jobsService.rewards().register(this, JobRewards.ITEMS, new ItemReward(), BuiltinRewardDeserializers::items);
+        jobsService.rewards().register(this, JobRewards.COMMANDS, new CommandReward(this), BuiltinRewardDeserializers::commands);
+        jobsService.rewards().register(this, JobRewards.MESSAGES, new MessageReward(papi), BuiltinRewardDeserializers::messages);
     }
 
     private void initializeGui() {

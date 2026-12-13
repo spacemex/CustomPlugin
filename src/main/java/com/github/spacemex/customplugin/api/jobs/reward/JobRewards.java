@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.api.jobs.reward;
 
 import com.github.spacemex.customplugin.api.jobs.reward.data.ItemRewardData;
+import com.github.spacemex.customplugin.api.jobs.reward.data.TextRewardData;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
@@ -13,6 +14,8 @@ public final class JobRewards {
 
     public static final JobRewardType<BigDecimal> MONEY;
     public static final JobRewardType<ItemRewardData> ITEMS;
+    public static final JobRewardType<TextRewardData> COMMANDS;
+    public static final JobRewardType<TextRewardData> MESSAGES;
 
     public static JobReward<BigDecimal> money(String amount) {
         return money(new BigDecimal(amount));
@@ -38,8 +41,26 @@ public final class JobRewards {
         return JobReward.of(ITEMS, new ItemRewardData(items));
     }
 
+    public static JobReward<TextRewardData> commands(String... commands) {
+        return commands(List.of(commands));
+    }
+
+    public static JobReward<TextRewardData> commands(List<String> commands) {
+        return JobReward.of(COMMANDS, TextRewardData.commands(commands));
+    }
+
+    public static JobReward<TextRewardData> messages(String... messages) {
+        return messages(List.of(messages));
+    }
+
+    public static JobReward<TextRewardData> messages(List<String> messages) {
+        return JobReward.of(MESSAGES, new TextRewardData(messages));
+    }
+
     static {
         MONEY = new JobRewardType<>(new NamespacedKey("customplugin", "money"), BigDecimal.class);
         ITEMS = new JobRewardType<>(new NamespacedKey("customplugin", "items"), ItemRewardData.class);
+        COMMANDS = new JobRewardType<>(new NamespacedKey("customplugin", "commands"), TextRewardData.class);
+        MESSAGES = new JobRewardType<>(new NamespacedKey("customplugin", "messages"), TextRewardData.class);
     }
 }

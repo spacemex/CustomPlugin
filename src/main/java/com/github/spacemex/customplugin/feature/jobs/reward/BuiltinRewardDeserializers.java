@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.feature.jobs.reward;
 
 import com.github.spacemex.customplugin.api.jobs.reward.data.ItemRewardData;
+import com.github.spacemex.customplugin.api.jobs.reward.data.TextRewardData;
 import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
 import org.bukkit.inventory.ItemStack;
 
@@ -10,7 +11,8 @@ import java.util.List;
 
 public final class BuiltinRewardDeserializers {
 
-    private BuiltinRewardDeserializers() {}
+    private BuiltinRewardDeserializers() {
+    }
 
     public static BigDecimal money(Object value) {
         if (!(value instanceof Number) && !(value instanceof String)) {
@@ -56,5 +58,39 @@ public final class BuiltinRewardDeserializers {
         }
 
         return new ItemRewardData(items);
+    }
+
+    public static TextRewardData commands(Object value) {
+        return TextRewardData.commands(readTextList(value));
+    }
+
+    public static TextRewardData messages(Object value) {
+        return new TextRewardData(readTextList(value));
+    }
+
+    private static List<String> readTextList(Object value) {
+        if (value instanceof String text) {
+            return List.of(text);
+        }
+
+        if (!(value instanceof List<?> entries)) {
+            throw new IllegalArgumentException("Expected a string or list of strings");
+        }
+
+        if (entries.size() > TextRewardData.MAX_LINES) {
+            throw new IllegalArgumentException("Too many reward entries");
+        }
+
+        List<String> lines = new ArrayList<>();
+
+        for (Object entry : entries) {
+            if (!(entry instanceof String text)) {
+                throw new IllegalArgumentException("Expected reward text: " + entry);
+            }
+
+            lines.add(text);
+        }
+
+        return lines;
     }
 }
