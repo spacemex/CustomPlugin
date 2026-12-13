@@ -3,26 +3,25 @@ package com.github.spacemex.customplugin.api.jobs.action;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTameEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
-import org.bukkit.event.player.PlayerFishEvent;
-import org.bukkit.event.player.PlayerHarvestBlockEvent;
-import org.bukkit.event.player.PlayerItemConsumeEvent;
-import org.bukkit.event.player.PlayerShearEntityEvent;
+import org.bukkit.event.player.*;
 
 import java.util.Objects;
 
 public final class JobActions {
 
-    private JobActions() {}
+    private JobActions() {
+    }
 
-    public static final  JobActionType<BlockBreakEvent> BLOCK_BREAK;
+    public static final JobActionType<BlockBreakEvent> BLOCK_BREAK;
     public static final JobActionType<BlockPlaceEvent> BLOCK_PLACE;
     public static final JobActionType<EntityDeathEvent> ENTITY_KILL;
     public static final JobActionType<PlayerFishEvent> FISH_CATCH;
@@ -34,6 +33,13 @@ public final class JobActions {
     public static final JobActionType<EnchantItemEvent> ITEM_ENCHANT;
     public static final JobActionType<CraftItemEvent> ITEM_CRAFT;
     public static final JobActionType<PlayerItemConsumeEvent> ENTITY_CONSUME;
+    public static final JobActionType<BlockFertilizeEvent> BLOCK_FERTILIZE;
+    public static final JobActionType<PlayerBucketFillEvent> BUCKET_FILL;
+    public static final JobActionType<PlayerBucketEmptyEvent> BUCKET_EMPTY;
+    public static final JobActionType<PlayerItemBreakEvent> ITEM_BREAK;
+    public static final JobActionType<EntityDamageByEntityEvent> ENTITY_DAMAGE;
+    public static final JobActionType<PlayerAdvancementDoneEvent> ADVANCEMENT_COMPLETE;
+    public static final JobActionType<PlayerChangedWorldEvent> WORLD_CHANGE;
 
     private static <E extends Event> JobActionType<E> create(String path, Class<E> eventType) {
         NamespacedKey id = Objects.requireNonNull(NamespacedKey.fromString("customplugin:" + path));
@@ -53,5 +59,12 @@ public final class JobActions {
         ITEM_ENCHANT = create("item_enchant", EnchantItemEvent.class);
         ITEM_CRAFT = create("item_craft", CraftItemEvent.class);
         ENTITY_CONSUME = create("entity_consume", PlayerItemConsumeEvent.class);
+        BLOCK_FERTILIZE = create("block_fertilize", BlockFertilizeEvent.class);
+        BUCKET_FILL = create("bucket_fill", PlayerBucketFillEvent.class);
+        BUCKET_EMPTY = create("bucket_empty", PlayerBucketEmptyEvent.class);
+        ITEM_BREAK = create("item_break", PlayerItemBreakEvent.class);
+        ENTITY_DAMAGE = create("entity_damage", EntityDamageByEntityEvent.class);
+        ADVANCEMENT_COMPLETE = create("advancement_complete", PlayerAdvancementDoneEvent.class);
+        WORLD_CHANGE = create("world_change", PlayerChangedWorldEvent.class);
     }
 }
