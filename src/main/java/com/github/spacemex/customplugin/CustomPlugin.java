@@ -214,6 +214,7 @@ public final class CustomPlugin extends JavaPlugin {
         jobsService.rewards().register(this, JobRewards.ITEMS, new ItemReward(), BuiltinRewardDeserializers::items);
         jobsService.rewards().register(this, JobRewards.COMMANDS, new CommandReward(this), BuiltinRewardDeserializers::commands);
         jobsService.rewards().register(this, JobRewards.MESSAGES, new MessageReward(papi), BuiltinRewardDeserializers::messages);
+        jobsService.rewards().register(this, JobRewards.PERMISSIONS, new VaultPermissionReward(this), BuiltinRewardDeserializers::permissions);
     }
 
     private void initializeGui() {

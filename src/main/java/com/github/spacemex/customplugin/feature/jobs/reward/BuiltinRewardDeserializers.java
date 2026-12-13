@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.feature.jobs.reward;
 
 import com.github.spacemex.customplugin.api.jobs.reward.data.ItemRewardData;
+import com.github.spacemex.customplugin.api.jobs.reward.data.PermissionRewardData;
 import com.github.spacemex.customplugin.api.jobs.reward.data.TextRewardData;
 import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
 import org.bukkit.inventory.ItemStack;
@@ -92,5 +93,9 @@ public final class BuiltinRewardDeserializers {
         }
 
         return lines;
+    }
+
+    public static PermissionRewardData permissions(Object value) {
+        return new PermissionRewardData(readTextList(value));
     }
 }
