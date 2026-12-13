@@ -3,9 +3,11 @@ package com.github.spacemex.customplugin.feature.jobs.definition;
 import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.permissions.PermissionDefault;
 
 import java.math.BigDecimal;
@@ -43,7 +45,7 @@ public final class YamlJobCompiler {
         NamespacedKey id = readId(config);
         String displayName = requireString(config, "display-name");
         String description = requireString(config, "description");
-        Material icon = parseIcon(requireString(config, "icon"));
+        ItemStack icon = ItemStackDeserializer.deserialize(config.get("icon"));
         String permission = requireString(config, "permission");
 
         if (!permission.matches("[a-z0-9_.-]+")) {
@@ -114,16 +116,6 @@ public final class YamlJobCompiler {
         parameters.remove("type");
 
         return jobs.curves().compile(id, maxLevel, parameters);
-    }
-
-    private static Material parseIcon(String value) {
-        Material material = Material.matchMaterial(value);
-
-        if (material == null || material.isAir() || !material.isItem()) {
-            throw new IllegalArgumentException("Invalid job icon: " + value);
-        }
-
-        return material;
     }
 
     private static long requirePositiveLong(ConfigurationSection config, String path) {

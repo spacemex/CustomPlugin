@@ -2,7 +2,7 @@ id: "customplugin:farmer"
 enabled: true
 display-name: "Farmer"
 description: "Earn rewards by farming and harvesting crops."
-icon: HAY_BALE
+icon: HAY_BLOCK
 permission: customplugin.jobs.farmer
 permission-default: true
 

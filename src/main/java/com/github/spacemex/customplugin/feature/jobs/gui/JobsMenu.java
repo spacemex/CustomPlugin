@@ -96,7 +96,7 @@ public final class JobsMenu implements GuiMenu {
             lore.add("");
             lore.add(ChatColor.YELLOW + "Click to manage job");
 
-            session.setButton(slot++, GuiItem.of(getIcon(job), getJobDisplayName(job, progress), lore),
+            session.setButton(slot++, GuiItem.decorate(job.iconStack(), getJobDisplayName(job, progress), lore),
                     clickedPlayer -> selectedJob = job.id());
         }
 
@@ -141,7 +141,7 @@ public final class JobsMenu implements GuiMenu {
     private void renderDetails(GuiSession session, Player player, Job job) {
         JobProgress progress = jobs.getProgress(player.getUniqueId(), job.id()).orElse(null);
 
-        session.setItem(13, GuiItem.of(getIcon(job), getJobDisplayName(job, progress),
+        session.setItem(13, GuiItem.decorate(job.iconStack(), getJobDisplayName(job, progress),
                 job.description(), "", ChatColor.GRAY + "Job ID: " + job.id()));
 
         session.setItem(22, GuiItem.of(Material.EXPERIENCE_BOTTLE, ChatColor.GOLD + "Job Progression",
@@ -210,11 +210,6 @@ public final class JobsMenu implements GuiMenu {
     private String getJobDisplayName(Job job, JobProgress progress) {
         boolean active = progress != null && progress.active();
         return (active ? ChatColor.GREEN : ChatColor.YELLOW) + job.displayName();
-    }
-
-    private Material getIcon(Job job) {
-        Material material = job.icon();
-        return material.isItem() && !material.isAir() ? material : Material.PAPER;
     }
 
     private void joinJob(Player player, NamespacedKey jobId) {
