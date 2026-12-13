@@ -21,14 +21,28 @@ commands:
     permission: customplugin.command.jobs
     aliases: [ job ]
 
+  customitems:
+    description: Manage registered custom items.
+    usage: /customitems <list|give|inspect>
+    permission: customplugin.command.items
+    aliases: [ citems, ci ]
+
 permissions:
   customplugin.*:
     description: Full control and unrestricted access to the plugin
     default: op
+    children:
+      customplugin.jobs.admin: true
+      customplugin.jobs.limit.unlimited: true
+      customplugin.command.items: true
 
   customplugin.command.jobs:
     description: Allows players to use the jobs command.
     default: true
+
+  customplugin.command.items:
+    description: Allows administration of custom items.
+    default: op
 
   customplugin.jobs.admin:
     description: Grants full access to jobs administration.

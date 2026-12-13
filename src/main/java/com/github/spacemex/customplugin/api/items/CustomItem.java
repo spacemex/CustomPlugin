@@ -1,0 +1,54 @@
+package com.github.spacemex.customplugin.api.items;
+
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.Objects;
+
+public record CustomItem(NamespacedKey id, ItemStack template) {
+
+    public CustomItem {
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(template);
+
+        if (id.toString().length() > 255) {
+            throw new IllegalArgumentException("Custom item identifier exceeds 255 characters");
+        }
+
+        if (template.getType().isAir() || !template.getType().isItem()) {
+            throw new IllegalArgumentException("Invalid custom item material");
+        }
+
+        template = template.clone();
+
+        template.setAmount(1);
+    }
+
+    public CustomItem(NamespacedKey id, Material material) {
+        this(id, new ItemStack(material));
+    }
+
+    @Override
+    public ItemStack template() {
+        return template.clone();
+    }
+
+    public Material material() {
+        return template.getType();
+    }
+
+    public int maxStackSize() {
+        return template.getMaxStackSize();
+    }
+
+    public String displayName() {
+        var meta = template.getItemMeta();
+
+        if (meta != null && meta.hasDisplayName()) {
+            return meta.getDisplayName();
+        }
+
+        return id.getKey();
+    }
+}

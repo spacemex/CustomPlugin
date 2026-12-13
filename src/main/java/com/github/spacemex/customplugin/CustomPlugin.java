@@ -1,10 +1,15 @@
 package com.github.spacemex.customplugin;
 
+import com.github.spacemex.customplugin.api.items.CustomItem;
+import com.github.spacemex.customplugin.api.items.CustomItemsService;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
+import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
+import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
 import com.github.spacemex.customplugin.feature.jobs.curve.BuiltinExperienceCurves;
@@ -23,11 +28,14 @@ import com.github.spacemex.customplugin.integration.vault.ChatHook;
 import com.github.spacemex.customplugin.integration.vault.EconomyHook;
 import com.github.spacemex.customplugin.integration.vault.PermissionHook;
 import com.github.spacemex.customplugin.integration.vault.VaultIntegration;
+import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 
@@ -39,6 +47,7 @@ public final class CustomPlugin extends JavaPlugin {
     private PapiIntegration papi;
 
     private DefaultJobsService jobsService;
+    private DefaultCustomItemsService customItemsService;
 
     private PlacedBlockTracker placedBlockTracker;
     private MobSpawnTracker mobSpawnTracker;
@@ -74,6 +83,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         try {
             initializeDatabase();
+            initializeItems();
             initializeJobs();
             initializeGui();
             registerJobListeners();
@@ -93,12 +103,17 @@ public final class CustomPlugin extends JavaPlugin {
                 shutdownJobs();
             } finally {
                 try {
-                    shutdownDatabase();
-                } catch (Exception e) {
-                    getLogger().log(Level.SEVERE, "Failed to close database connection", e);
-                }
+                    shutdownItems();
+                } finally {
+                    try {
+                        shutdownDatabase();
+                    } catch (Exception e) {
+                        getLogger().log(Level.SEVERE, "Failed to close database connection", e);
+                    }
 
-                vault = null;
+                    vault = null;
+                    papi = null;
+                }
             }
         }
     }
@@ -211,12 +226,30 @@ public final class CustomPlugin extends JavaPlugin {
         getLogger().info("Database connection pool closed.");
     }
 
+    private void shutdownItems() {
+        if (customItemsService == null) {
+            return;
+        }
+
+        getServer().getServicesManager().unregister(CustomItemsService.class, customItemsService);
+
+        org.bukkit.event.HandlerList.unregisterAll(customItemsService);
+
+        customItemsService.shutdown();
+        customItemsService = null;
+    }
+
     private void registerCommands() {
         JobCommand jobCommands = new JobCommand(jobsService, guiManager, getLogger(), yamlJobLoader);
+        CustomItemCommand itemCommands = new CustomItemCommand(customItemsService);
         var command = Objects.requireNonNull(getCommand("jobs"));
+        var itemsCommand = Objects.requireNonNull(getCommand("customitems"));
+
 
         command.setExecutor(jobCommands);
         command.setTabCompleter(jobCommands);
+        itemsCommand.setExecutor(itemCommands);
+        itemsCommand.setTabCompleter(itemCommands);
     }
 
     private void registerJobListeners() {
@@ -253,6 +286,14 @@ public final class CustomPlugin extends JavaPlugin {
         guiManager = null;
     }
 
+    private void initializeItems() {
+        customItemsService = new DefaultCustomItemsService();
+        registerDebugItem();
+        getServer().getPluginManager().registerEvents(customItemsService, this);
+        getServer().getServicesManager().register(CustomItemsService.class, customItemsService, this, ServicePriority.Normal);
+        getLogger().info("Custom Items service initialized.");
+    }
+
     public GuiManager getGuiManager() {
         return guiManager;
     }
@@ -267,5 +308,60 @@ public final class CustomPlugin extends JavaPlugin {
 
     public PapiIntegration getPapi() {
         return papi;
+    }
+
+    public CustomItemsService getCustomItemsService() {
+        return customItemsService;
+    }
+
+    // debug
+
+    private void registerDebugItem() {
+        var miningToken = ItemStackDeserializer.deserialize(Map.of(
+                        "material", "GOLD_NUGGET",
+                        "meta", Map.of(
+                                "name", "&6&lMining Token",
+                                "lore", List.of(
+                                        "&7A custom mining currency.",
+                                        "&eEarned through mining."
+                                ),
+                                "glint", true
+                        )
+                )
+        );
+
+        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "mining_token"), miningToken));
+
+        var minersPickaxe = ItemStackDeserializer.deserialize(Map.of(
+                "material", "DIAMOND_PICKAXE",
+                "meta", Map.of(
+                        "name", "&b&lMiner's Pickaxe",
+                        "lore", List.of(
+                                "&7A specialized mining tool.",
+                                "&6Rare Equipment"
+                        ),
+                        "unbreakable", true,
+                        "enchantments", Map.of(
+                                "minecraft:efficiency", 5,
+                                "minecraft:fortune", 3
+                        )
+                )
+        ));
+
+        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "miners_pickaxe"), minersPickaxe));
+
+        var healingCrystal = ItemStackDeserializer.deserialize(Map.of(
+                "material", "AMETHYST_SHARD",
+                "meta", Map.of(
+                        "name", "&d&lHealing Crystal",
+                        "lore", List.of(
+                                "&7A crystal filled with energy.",
+                                "&dAbility: Coming Soon"
+                        ),
+                        "glint", true
+                )
+        ));
+
+        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "healing_shard"), healingCrystal));
     }
 }
