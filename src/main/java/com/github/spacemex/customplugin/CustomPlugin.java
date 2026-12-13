@@ -9,7 +9,9 @@ import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
 import com.github.spacemex.customplugin.feature.jobs.curve.BuiltinExperienceCurves;
 import com.github.spacemex.customplugin.feature.jobs.definition.YamlJobLoader;
+import com.github.spacemex.customplugin.feature.jobs.listener.JobBiomeTracker;
 import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationListener;
+import com.github.spacemex.customplugin.feature.jobs.listener.JobStationListener;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import com.github.spacemex.customplugin.feature.jobs.reward.*;
@@ -40,11 +42,13 @@ public final class CustomPlugin extends JavaPlugin {
 
     private PlacedBlockTracker placedBlockTracker;
     private MobSpawnTracker mobSpawnTracker;
+    private JobBiomeTracker biomeTracker;
 
     private DatabaseService databaseService;
 
     private BukkitTask profilePollingTask;
     private BukkitTask profileAutosaveTask;
+    private BukkitTask biomeTrackingTask;
 
     private GuiManager guiManager;
 
@@ -131,12 +135,18 @@ public final class CustomPlugin extends JavaPlugin {
                 new BuiltinExperienceCurves(),
                 new BuiltinJobRewards(this));
 
+        pluginManager.registerEvents(new JobStationListener(this), this);
+        biomeTracker = new JobBiomeTracker(this, jobsService);
+        pluginManager.registerEvents(biomeTracker, this);
+
         getServer().getOnlinePlayers().forEach(player -> jobsService.requestProfileLoad(player.getUniqueId()));
 
         var scheduler = getServer().getScheduler();
 
         profilePollingTask = scheduler.runTaskTimer(this, jobsService::pollProfiles, 1L, 1L);
+
         long autosaveInterval = Math.max(1L, getConfig().getLong("database.autosave-interval", 30L) * 20L);
+
         profileAutosaveTask = scheduler.runTaskTimer(this, jobsService::saveProfiles, autosaveInterval, autosaveInterval);
 
         getServer().getServicesManager().register(JobsService.class, jobsService, this, ServicePriority.Normal);
@@ -144,6 +154,8 @@ public final class CustomPlugin extends JavaPlugin {
         yamlJobLoader = new YamlJobLoader(this, jobsService);
 
         getServer().getScheduler().runTask(this, yamlJobLoader::loadAll);
+
+        biomeTrackingTask = scheduler.runTaskTimer(this, biomeTracker::sample, 20L, 20L);
 
         getLogger().info("Registered " + registeredComponents + " built-in job components.");
         getLogger().info("Registered " + jobsService.getJobs().size() + " job(s).");
@@ -162,6 +174,17 @@ public final class CustomPlugin extends JavaPlugin {
         if (profileAutosaveTask != null) {
             profileAutosaveTask.cancel();
             profileAutosaveTask = null;
+        }
+
+        if (biomeTrackingTask != null) {
+            biomeTrackingTask.cancel();
+            biomeTrackingTask = null;
+        }
+
+        if (biomeTracker != null) {
+            org.bukkit.event.HandlerList.unregisterAll(biomeTracker);
+            biomeTracker.shutdown();
+            biomeTracker = null;
         }
 
         if (jobsService != null) {

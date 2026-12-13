@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActions;
+import com.github.spacemex.customplugin.api.jobs.event.JobStationResultEvent;
 import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.registration.RegisterComponent;
 import com.github.spacemex.customplugin.api.jobs.registration.RegistrationPhase;
@@ -26,11 +27,24 @@ public final class BuiltinJobActions {
 
     @RegisterComponent(RegistrationPhase.ACTION)
     public void registerBlockActions(JobRegistrar registrar) {
-
         registrar.action(JobActions.BLOCK_BREAK, BlockBreakEvent::getPlayer, event -> placedBlocks.clear(event.getBlock()));
         registrar.action(JobActions.BLOCK_PLACE, event -> event.canBuild() ? event.getPlayer() : null);
         registrar.action(JobActions.BLOCK_HARVEST, PlayerHarvestBlockEvent::getPlayer);
         registrar.action(JobActions.BLOCK_FERTILIZE, event -> event.getBlocks().isEmpty() ? null : event.getPlayer());
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerStationActions(JobRegistrar registrar) {
+        registrar.action(JobActions.SMITH_ITEM, event -> event.getStation() == JobStationResultEvent.Station.SMITHING ? event.getPlayer() : null);
+        registrar.action(JobActions.ANVIL_USE, event -> event.getStation() == JobStationResultEvent.Station.ANVIL ? event.getPlayer() : null);
+        registrar.action(JobActions.VILLAGER_TRADE, event -> event.getStation() == JobStationResultEvent.Station.MERCHANT ? event.getPlayer() : null);
+        registrar.action(JobActions.CRAFT_TAKE, event -> event.getStation() == JobStationResultEvent.Station.CRAFTING ? event.getPlayer() : null);
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerBiomeActions(JobRegistrar registrar) {
+        registrar.action(JobActions.BIOME_ENTER, event -> event.getPreviousBiome() != null ? event.getPlayer() : null);
+        registrar.action(JobActions.BIOME_DISCOVER, event -> event.isFirstDiscovery() ? event.getPlayer() : null);
     }
 
     @RegisterComponent(RegistrationPhase.ACTION)

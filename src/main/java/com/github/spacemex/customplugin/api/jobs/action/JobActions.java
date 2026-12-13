@@ -1,5 +1,7 @@
 package com.github.spacemex.customplugin.api.jobs.action;
 
+import com.github.spacemex.customplugin.api.jobs.event.JobBiomeVisitEvent;
+import com.github.spacemex.customplugin.api.jobs.event.JobStationResultEvent;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -40,6 +42,12 @@ public final class JobActions {
     public static final JobActionType<EntityDamageByEntityEvent> ENTITY_DAMAGE;
     public static final JobActionType<PlayerAdvancementDoneEvent> ADVANCEMENT_COMPLETE;
     public static final JobActionType<PlayerChangedWorldEvent> WORLD_CHANGE;
+    public static final JobActionType<JobStationResultEvent> SMITH_ITEM;
+    public static final JobActionType<JobStationResultEvent> ANVIL_USE;
+    public static final JobActionType<JobStationResultEvent> VILLAGER_TRADE;
+    public static final JobActionType<JobStationResultEvent> CRAFT_TAKE;
+    public static final JobActionType<JobBiomeVisitEvent> BIOME_ENTER;
+    public static final JobActionType<JobBiomeVisitEvent> BIOME_DISCOVER;
 
     private static <E extends Event> JobActionType<E> create(String path, Class<E> eventType) {
         NamespacedKey id = Objects.requireNonNull(NamespacedKey.fromString("customplugin:" + path));
@@ -66,5 +74,11 @@ public final class JobActions {
         ENTITY_DAMAGE = create("entity_damage", EntityDamageByEntityEvent.class);
         ADVANCEMENT_COMPLETE = create("advancement_complete", PlayerAdvancementDoneEvent.class);
         WORLD_CHANGE = create("world_change", PlayerChangedWorldEvent.class);
+        SMITH_ITEM = create("smith_item", JobStationResultEvent.class);
+        ANVIL_USE = create("anvil_use", JobStationResultEvent.class);
+        VILLAGER_TRADE = create("villager_trade", JobStationResultEvent.class);
+        CRAFT_TAKE = create("craft_take", JobStationResultEvent.class);
+        BIOME_ENTER = create("biome_enter", JobBiomeVisitEvent.class);
+        BIOME_DISCOVER = create("biome_discover", JobBiomeVisitEvent.class);
     }
 }

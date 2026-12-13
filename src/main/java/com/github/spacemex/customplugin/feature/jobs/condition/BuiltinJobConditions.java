@@ -1,6 +1,8 @@
 package com.github.spacemex.customplugin.feature.jobs.condition;
 
 import com.github.spacemex.customplugin.api.jobs.condition.JobConditionType;
+import com.github.spacemex.customplugin.api.jobs.event.JobBiomeVisitEvent;
+import com.github.spacemex.customplugin.api.jobs.event.JobStationResultEvent;
 import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.registration.RegisterComponent;
 import com.github.spacemex.customplugin.api.jobs.registration.RegistrationPhase;
@@ -55,11 +57,10 @@ public final class BuiltinJobConditions {
             return (context, event) -> (event.getEntity() instanceof Sheep) == expected;
         });
 
-        registrar.condition(type("bred-animal", EntityBreedEvent.class),
-                value -> {
-                    boolean expected = requireBoolean(value);
-                    return (context, event) -> (event.getEntity() instanceof Animals) == expected;
-                });
+        registrar.condition(type("bred-animal", EntityBreedEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> (event.getEntity() instanceof Animals) == expected;
+        });
 
         registrar.condition(type("mature-crop", BlockBreakEvent.class), value -> {
             boolean expected = requireBoolean(value);
@@ -98,6 +99,38 @@ public final class BuiltinJobConditions {
         registrar.condition(type("material-tag", BlockBreakEvent.class), value -> {
             Set<Material> materials = parseBlockTags(value);
             return (context, event) -> materials.contains(event.getBlock().getType());
+        });
+    }
+
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerStationConditions(JobRegistrar registrar) {
+        registrar.condition(type("station-result", JobStationResultEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getResult().getType());
+        });
+
+        registrar.condition(type("minimum-result-amount", JobStationResultEvent.class), value -> {
+            int minimum = requireInteger(value, 1);
+            return (context, event) -> event.getResult().getAmount() >= minimum;
+        });
+    }
+
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerBiomeConditions(JobRegistrar registrar) {
+        registrar.condition(type("biome", JobBiomeVisitEvent.class), value -> {
+            Set<NamespacedKey> biomes = parseKeys(value);
+            return (context, event) -> biomes.contains(event.getBiome());
+        });
+
+        registrar.condition(type("from-biome", JobBiomeVisitEvent.class), value -> {
+            Set<NamespacedKey> biomes = parseKeys(value);
+            return (context, event) -> event.getPreviousBiome() != null
+                    && biomes.contains(event.getPreviousBiome());
+        });
+
+        registrar.condition(type("first-discovery", JobBiomeVisitEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> event.isFirstDiscovery() == expected;
         });
     }
 
@@ -265,7 +298,6 @@ public final class BuiltinJobConditions {
             return (context, event) ->
                     event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0 && accepted.contains(item.getType()));
         });
-
     }
 
     private static Set<NamespacedKey> parseKeys(Object value) {
@@ -439,5 +471,4 @@ public final class BuiltinJobConditions {
 
         return Set.copyOf(materials);
     }
-
 }
