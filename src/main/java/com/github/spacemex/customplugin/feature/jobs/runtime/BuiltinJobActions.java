@@ -1,6 +1,9 @@
 package com.github.spacemex.customplugin.feature.jobs.runtime;
 
 import com.github.spacemex.customplugin.api.jobs.action.JobActions;
+import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
+import com.github.spacemex.customplugin.api.jobs.registration.RegisterComponent;
+import com.github.spacemex.customplugin.api.jobs.registration.RegistrationPhase;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -10,33 +13,55 @@ import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.bukkit.event.player.*;
-import org.bukkit.plugin.Plugin;
+
+import java.util.Objects;
 
 public final class BuiltinJobActions {
 
-    private BuiltinJobActions() {
+    private final PlacedBlockTracker placedBlocks;
+
+    public BuiltinJobActions(PlacedBlockTracker placedBlocks) {
+        this.placedBlocks = Objects.requireNonNull(placedBlocks);
     }
 
-    public static void register(Plugin plugin, DefaultJobActionRegistry registry, PlacedBlockTracker placedBlocks) {
-        registry.registerAction(plugin, JobActions.BLOCK_BREAK, BlockBreakEvent::getPlayer, event -> placedBlocks.clear(event.getBlock()));
-        registry.registerAction(plugin, JobActions.BLOCK_PLACE, e -> e.canBuild() ? e.getPlayer() : null);
-        registry.registerAction(plugin, JobActions.ENTITY_KILL, e -> e.getEntity().getKiller());
-        registry.registerAction(plugin, JobActions.FISH_CATCH, e -> e.getState() == PlayerFishEvent.State.CAUGHT_FISH ? e.getPlayer() : null);
-        registry.registerAction(plugin, JobActions.ENTITY_BREED, e -> e.getBreeder() instanceof Player player ? player : null);
-        registry.registerAction(plugin, JobActions.ENTITY_TAME, e -> e.getOwner() instanceof Player player ? player : null);
-        registry.registerAction(plugin, JobActions.ENTITY_SHEAR, PlayerShearEntityEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.BLOCK_HARVEST, PlayerHarvestBlockEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.FURNACE_EXTRACT, FurnaceExtractEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.ITEM_ENCHANT, EnchantItemEvent::getEnchanter);
-        registry.registerAction(plugin, JobActions.ITEM_CRAFT, e -> e.getView().getPlayer() instanceof Player player ? player : null);
-        registry.registerAction(plugin, JobActions.ENTITY_CONSUME, PlayerItemConsumeEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.BLOCK_FERTILIZE, event -> event.getBlocks().isEmpty() ? null : event.getPlayer());
-        registry.registerAction(plugin, JobActions.BUCKET_FILL, PlayerBucketFillEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.BUCKET_EMPTY, PlayerBucketEmptyEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.ITEM_BREAK, PlayerItemBreakEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.ENTITY_DAMAGE, BuiltinJobActions::resolveAttacker);
-        registry.registerAction(plugin, JobActions.ADVANCEMENT_COMPLETE, PlayerAdvancementDoneEvent::getPlayer);
-        registry.registerAction(plugin, JobActions.WORLD_CHANGE, PlayerChangedWorldEvent::getPlayer);
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerBlockActions(JobRegistrar registrar) {
+
+        registrar.action(JobActions.BLOCK_BREAK, BlockBreakEvent::getPlayer, event -> placedBlocks.clear(event.getBlock()));
+        registrar.action(JobActions.BLOCK_PLACE, event -> event.canBuild() ? event.getPlayer() : null);
+        registrar.action(JobActions.BLOCK_HARVEST, PlayerHarvestBlockEvent::getPlayer);
+        registrar.action(JobActions.BLOCK_FERTILIZE, event -> event.getBlocks().isEmpty() ? null : event.getPlayer());
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerCombatActions(JobRegistrar registrar) {
+        registrar.action(JobActions.ENTITY_KILL, event -> event.getEntity().getKiller());
+        registrar.action(JobActions.ENTITY_DAMAGE, BuiltinJobActions::resolveAttacker);
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerAnimalActions(JobRegistrar registrar) {
+        registrar.action(JobActions.ENTITY_BREED, event -> event.getBreeder() instanceof Player player ? player : null);
+        registrar.action(JobActions.ENTITY_TAME, event -> event.getOwner() instanceof Player player ? player : null);
+        registrar.action(JobActions.ENTITY_SHEAR, PlayerShearEntityEvent::getPlayer);
+        registrar.action(JobActions.FISH_CATCH, event -> event.getState() == PlayerFishEvent.State.CAUGHT_FISH ? event.getPlayer() : null);
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerItemActions(JobRegistrar registrar) {
+        registrar.action(JobActions.FURNACE_EXTRACT, FurnaceExtractEvent::getPlayer);
+        registrar.action(JobActions.ITEM_ENCHANT, EnchantItemEvent::getEnchanter);
+        registrar.action(JobActions.ITEM_CRAFT, event -> event.getView().getPlayer() instanceof Player player ? player : null);
+        registrar.action(JobActions.ENTITY_CONSUME, PlayerItemConsumeEvent::getPlayer);
+        registrar.action(JobActions.ITEM_BREAK, PlayerItemBreakEvent::getPlayer);
+        registrar.action(JobActions.BUCKET_FILL, PlayerBucketFillEvent::getPlayer);
+        registrar.action(JobActions.BUCKET_EMPTY, PlayerBucketEmptyEvent::getPlayer);
+    }
+
+    @RegisterComponent(RegistrationPhase.ACTION)
+    public void registerExplorationActions(JobRegistrar registrar) {
+        registrar.action(JobActions.ADVANCEMENT_COMPLETE, PlayerAdvancementDoneEvent::getPlayer);
+        registrar.action(JobActions.WORLD_CHANGE, PlayerChangedWorldEvent::getPlayer);
     }
 
     private static Player resolveAttacker(EntityDamageByEntityEvent event) {

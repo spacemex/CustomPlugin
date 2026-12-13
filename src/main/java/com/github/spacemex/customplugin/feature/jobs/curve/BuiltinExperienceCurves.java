@@ -1,8 +1,9 @@
 package com.github.spacemex.customplugin.feature.jobs.curve;
 
-import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurveRegistry;
+import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
+import com.github.spacemex.customplugin.api.jobs.registration.RegisterComponent;
+import com.github.spacemex.customplugin.api.jobs.registration.RegistrationPhase;
 import org.bukkit.NamespacedKey;
-import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -15,38 +16,40 @@ import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
 
 public final class BuiltinExperienceCurves {
 
-    private BuiltinExperienceCurves() {
-    }
-
-    public static void register(Plugin plugin, ExperienceCurveRegistry registry) {
-
-        registry.register(plugin, id("constant"), (maxLevel, parameters) -> {
+    @RegisterComponent(RegistrationPhase.CURVE)
+    public void registerConstant(JobRegistrar registrar) {
+        registrar.curve(id("constant"), (maxLevel, parameters) -> {
             validateFields(parameters, Set.of("base"));
             long base = requirePositiveLong(parameters.get("base"));
             return level -> base;
         });
+    }
 
-        registry.register(plugin, id("linear"), (maxLevel, parameters) -> {
+    @RegisterComponent(RegistrationPhase.CURVE)
+    public void registerLinear(JobRegistrar registrar) {
+        registrar.curve(id("linear"), (maxLevel, parameters) -> {
             validateFields(parameters, Set.of("base"));
-
             long base = requirePositiveLong(parameters.get("base"));
             return level -> Math.multiplyExact(base, level);
         });
+    }
 
-        registry.register(plugin, id("quadratic"), (maxLevel, parameters) -> {
+    @RegisterComponent(RegistrationPhase.CURVE)
+    public void registerQuadratic(JobRegistrar registrar) {
+        registrar.curve(id("quadratic"), (maxLevel, parameters) -> {
             validateFields(parameters, Set.of("base"));
-
             long base = requirePositiveLong(parameters.get("base"));
-
             return level -> {
                 long squared = Math.multiplyExact((long) level, level);
                 return Math.multiplyExact(base, squared);
             };
         });
+    }
 
-        registry.register(plugin, id("exponential"), (maxLevel, parameters) -> {
+    @RegisterComponent(RegistrationPhase.CURVE)
+    public void registerExponential(JobRegistrar registrar) {
+        registrar.curve(id("exponential"), (maxLevel, parameters) -> {
             validateFields(parameters, Set.of("base", "growth"));
-
             long base = requirePositiveLong(parameters.get("base"));
             BigDecimal growth = requireDecimal(parameters.get("growth"));
 
@@ -55,14 +58,17 @@ public final class BuiltinExperienceCurves {
             }
 
             return level -> {
-                BigDecimal required = BigDecimal.valueOf(base).multiply(growth.pow(level - 1, MathContext.DECIMAL128), MathContext.DECIMAL128);
+                BigDecimal required = BigDecimal.valueOf(base)
+                        .multiply(growth.pow(level - 1, MathContext.DECIMAL128), MathContext.DECIMAL128);
                 return required.setScale(0, RoundingMode.CEILING).longValueExact();
             };
         });
+    }
 
-        registry.register(plugin, id("custom_table"), (maxLevel, parameters) -> {
+    @RegisterComponent(RegistrationPhase.CURVE)
+    public void registerCustomTable(JobRegistrar registrar) {
+        registrar.curve(id("custom_table"), (maxLevel, parameters) -> {
             validateFields(parameters, Set.of("requirements"));
-
             Object value = parameters.get("requirements");
 
             if (!(value instanceof List<?> entries)) {

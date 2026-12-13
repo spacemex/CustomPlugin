@@ -1,7 +1,9 @@
 package com.github.spacemex.customplugin.feature.jobs.condition;
 
-import com.github.spacemex.customplugin.api.jobs.condition.JobConditionRegistry;
 import com.github.spacemex.customplugin.api.jobs.condition.JobConditionType;
+import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
+import com.github.spacemex.customplugin.api.jobs.registration.RegisterComponent;
+import com.github.spacemex.customplugin.api.jobs.registration.RegistrationPhase;
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import org.bukkit.*;
@@ -21,55 +23,45 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.FurnaceExtractEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 public final class BuiltinJobConditions {
 
-    private BuiltinJobConditions() {
+    private final PlacedBlockTracker placedBlocks;
+    private final MobSpawnTracker mobs;
+
+    public BuiltinJobConditions(PlacedBlockTracker placedBlocks, MobSpawnTracker mobs) {
+        this.placedBlocks = Objects.requireNonNull(placedBlocks);
+        this.mobs = Objects.requireNonNull(mobs);
     }
 
-    public static void register(Plugin plugin, JobConditionRegistry registry, PlacedBlockTracker placedBlocks,
-                                MobSpawnTracker mobs) {
-        registry.register(plugin, type("caught-item", PlayerFishEvent.class), value -> {
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerBaseConditions(JobRegistrar registrar) {
+        registrar.condition(type("caught-item", PlayerFishEvent.class), value -> {
             Set<Material> materials = parseItemMaterials(value);
             return (context, event) ->
                     event.getCaught() instanceof Item item && materials.contains(item.getItemStack().getType());
         });
 
-        registry.register(plugin, type("caught-item-present", PlayerFishEvent.class), value -> {
+        registrar.condition(type("caught-item-present", PlayerFishEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) -> (event.getCaught() instanceof Item) == expected;
         });
 
-        registry.register(plugin, type("sheared-sheep", PlayerShearEntityEvent.class), value -> {
+        registrar.condition(type("sheared-sheep", PlayerShearEntityEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) -> (event.getEntity() instanceof Sheep) == expected;
         });
 
-        registry.register(plugin, type("bred-animal", EntityBreedEvent.class),
+        registrar.condition(type("bred-animal", EntityBreedEvent.class),
                 value -> {
                     boolean expected = requireBoolean(value);
                     return (context, event) -> (event.getEntity() instanceof Animals) == expected;
                 });
 
-        registry.register(plugin, type("harvested-item", PlayerHarvestBlockEvent.class), value -> {
-            Set<Material> accepted = parseItemMaterials(value);
-            return (context, event) ->
-                    event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0 && accepted.contains(item.getType()));
-        });
-
-        registry.register(plugin, type("player-placed", BlockBreakEvent.class), value -> {
-            boolean expected = requireBoolean(value);
-            return (context, event) -> placedBlocks.isPlayerPlaced(event.getBlock()) == expected;
-        });
-
-        registry.register(plugin, type("mature-crop", BlockBreakEvent.class), value -> {
+        registrar.condition(type("mature-crop", BlockBreakEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) -> {
                 if (!(event.getBlock().getBlockData() instanceof Ageable crop)) {
@@ -81,65 +73,268 @@ public final class BuiltinJobConditions {
             };
         });
 
-        registry.register(plugin, type("harvest-material", PlayerHarvestBlockEvent.class), value -> {
+        registrar.condition(type("harvest-material", PlayerHarvestBlockEvent.class), value -> {
             Set<Material> materials = parseBlockMaterials(value);
             return (context, event) -> materials.contains(event.getHarvestedBlock().getType());
         });
 
-        registry.register(plugin, type("harvest-minimum-crop-age", PlayerHarvestBlockEvent.class), value -> {
+        registrar.condition(type("harvest-minimum-crop-age", PlayerHarvestBlockEvent.class), value -> {
             int minimum = requireInteger(value, 0);
             return (context, event) ->
                     event.getHarvestedBlock().getBlockData() instanceof Ageable crop && crop.getAge() >= minimum;
         });
 
-        registry.register(plugin, type("minimum-crop-age", BlockBreakEvent.class), value -> {
+        registrar.condition(type("minimum-crop-age", BlockBreakEvent.class), value -> {
             int minimum = requireInteger(value, 0);
             return (context, event) ->
                     event.getBlock().getBlockData() instanceof Ageable crop && crop.getAge() >= minimum;
         });
 
-        registry.register(plugin, type("material", BlockBreakEvent.class), value -> {
+        registrar.condition(type("material", BlockBreakEvent.class), value -> {
             Set<Material> materials = parseBlockMaterials(value);
             return (context, event) -> materials.contains(event.getBlock().getType());
         });
 
-        registry.register(plugin, type("material-tag", BlockBreakEvent.class), value -> {
+        registrar.condition(type("material-tag", BlockBreakEvent.class), value -> {
             Set<Material> materials = parseBlockTags(value);
             return (context, event) -> materials.contains(event.getBlock().getType());
         });
+    }
 
-        registry.register(plugin, type("hostile", EntityDeathEvent.class), value -> {
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerBuildingConditions(JobRegistrar registrar) {
+        registrar.condition(type("placed-material", BlockPlaceEvent.class), value -> {
+            Set<Material> materials = parseBlockMaterials(value);
+            return (context, event) -> materials.contains(event.getBlockPlaced().getType());
+        });
+
+        registrar.condition(type("fertilized-material", BlockFertilizeEvent.class), value -> {
+            Set<Material> materials = parseBlockMaterials(value);
+            return (context, event) -> materials.contains(event.getBlock().getType());
+        });
+
+        registrar.condition(type("bucket-material", PlayerBucketEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getBucket());
+        });
+
+        registrar.condition(type("bucket-result", PlayerBucketEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> {
+                ItemStack result = event.getItemStack();
+                return result != null && materials.contains(result.getType());
+            };
+        });
+    }
+
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerCombatConditions(JobRegistrar registrar) {
+        registrar.condition(type("entity-type", EntityEvent.class), value -> {
+            Set<EntityType> entities = parseEntityTypes(value);
+            return (context, event) -> entities.contains(event.getEntityType());
+        });
+
+        registrar.condition(type("minimum-damage", EntityDamageByEntityEvent.class), value -> {
+            double minimum = requireNonNegativeDouble(value);
+            return (context, event) -> event.getFinalDamage() >= minimum;
+        });
+
+        registrar.condition(type("damage-mob-eligible", EntityDamageByEntityEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> event.getEntity() instanceof LivingEntity entity
+                    && mobs.isRewardEligible(entity) == expected;
+        });
+
+        registrar.condition(type("hostile", EntityDeathEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) -> (event.getEntity() instanceof Enemy) == expected;
         });
 
-        registry.register(plugin, type("mob-reward-eligible", EntityDeathEvent.class), value -> {
+        registrar.condition(type("mob-reward-eligible", EntityDeathEvent.class), value -> {
             boolean expected = requireBoolean(value);
             return (context, event) ->
                     mobs.isRewardEligible(event.getEntity()) == expected;
         });
+    }
 
-        registry.register(plugin, type("permission", Event.class), value -> {
-            String permission = requireString(value);
-            return (context, event) -> context.player().hasPermission(permission);
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerItemConditions(JobRegistrar registrar) {
+        registrar.condition(type("broken-item", PlayerItemBreakEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getBrokenItem().getType());
         });
 
-        registry.register(plugin, type("world", Event.class), value -> {
+        registrar.condition(type("crafted-item", CraftItemEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getRecipe().getResult().getType());
+        });
+
+        registrar.condition(type("consumed-item", PlayerItemConsumeEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getItem().getType());
+        });
+
+        registrar.condition(type("smelted-item", FurnaceExtractEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getItemType());
+        });
+
+        registrar.condition(type("minimum-extracted-amount", FurnaceExtractEvent.class), value -> {
+            int minimum = requireInteger(value, 1);
+            return (context, event) -> event.getItemAmount() >= minimum;
+        });
+
+        registrar.condition(type("enchanted-item", EnchantItemEvent.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(event.getItem().getType());
+        });
+
+        registrar.condition(type("added-enchantment", EnchantItemEvent.class), value -> {
+            Set<Enchantment> enchantments = parseEnchantments(value);
+            return (context, event) -> event.getEnchantsToAdd().keySet().stream()
+                    .anyMatch(enchantments::contains);
+        });
+    }
+
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerExplorationConditions(JobRegistrar registrar) {
+        registrar.condition(type("advancement", PlayerAdvancementDoneEvent.class), value -> {
+            Set<NamespacedKey> advancements = parseKeys(value);
+            return (context, event) -> advancements.contains(event.getAdvancement().getKey());
+        });
+
+        registrar.condition(type("from-world", PlayerChangedWorldEvent.class), value -> {
             Set<String> worlds = Set.copyOf(requireStrings(value));
-            return (context, event) -> worlds.contains(context.player().getWorld().getName());
+            return (context, event) -> worlds.contains(event.getFrom().getName());
+        });
+    }
+
+    @RegisterComponent(RegistrationPhase.CONDITION)
+    public void registerPlayerConditions(JobRegistrar registrar) {
+        registrar.condition(type("main-hand-material", Event.class), value -> {
+            Set<Material> materials = parseItemMaterials(value);
+            return (context, event) -> materials.contains(context.player().getInventory()
+                    .getItemInMainHand().getType());
         });
 
+        registrar.condition(type("main-hand-enchantment", Event.class), value -> {
+            Set<Enchantment> enchantments = parseEnchantments(value);
+            return (context, event) -> {
+                ItemStack item = context.player().getInventory().getItemInMainHand();
+                return enchantments.stream().anyMatch(item::containsEnchantment);
+            };
+        });
 
-        registry.register(plugin, type("minimum-job-level", Event.class), value -> {
+        registrar.condition(type("missing-permission", Event.class), value -> {
+            String permission = requireString(value);
+            return (context, event) -> !context.player().hasPermission(permission);
+        });
+
+        registrar.condition(type("maximum-job-level", Event.class), value -> {
+            int maximum = requireInteger(value, 1);
+            return (context, event) -> context.progress().level() <= maximum;
+        });
+
+        registrar.condition(type("exact-job-level", Event.class), value -> {
+            int level = requireInteger(value, 1);
+            return (context, event) -> context.progress().level() == level;
+        });
+
+        registrar.condition(type("minimum-job-level", Event.class), value -> {
             int minimum = requireInteger(value, 1);
             return (context, event) -> context.progress().level() >= minimum;
         });
 
-        registerBuildingConditions(plugin, registry);
-        registerCombatConditions(plugin, registry, mobs);
-        registerItemConditions(plugin, registry);
-        registerExplorationConditions(plugin, registry);
-        registerPlayerConditions(plugin, registry);
+        registrar.condition(type("world", Event.class), value -> {
+            Set<String> worlds = Set.copyOf(requireStrings(value));
+            return (context, event) -> worlds.contains(context.player().getWorld().getName());
+        });
+
+        registrar.condition(type("permission", Event.class), value -> {
+            String permission = requireString(value);
+            return (context, event) -> context.player().hasPermission(permission);
+        });
+
+        registrar.condition(type("player-placed", BlockBreakEvent.class), value -> {
+            boolean expected = requireBoolean(value);
+            return (context, event) -> placedBlocks.isPlayerPlaced(event.getBlock()) == expected;
+        });
+
+        registrar.condition(type("harvested-item", PlayerHarvestBlockEvent.class), value -> {
+            Set<Material> accepted = parseItemMaterials(value);
+            return (context, event) ->
+                    event.getItemsHarvested().stream().anyMatch(item -> item.getAmount() > 0 && accepted.contains(item.getType()));
+        });
+
+    }
+
+    private static Set<NamespacedKey> parseKeys(Object value) {
+        Set<NamespacedKey> keys = new HashSet<>();
+
+        for (String name : requireStrings(value)) {
+            String normalized = name.toLowerCase(Locale.ROOT);
+            NamespacedKey key = NamespacedKey.fromString(normalized);
+
+            if (key == null) {
+                throw new IllegalArgumentException("Invalid namespaced key: " + name);
+            }
+
+            keys.add(key);
+        }
+
+        return Set.copyOf(keys);
+    }
+
+    private static Set<EntityType> parseEntityTypes(Object value) {
+        Set<EntityType> entities = new HashSet<>();
+
+        for (NamespacedKey key : parseKeys(value)) {
+            EntityType type = Registry.ENTITY_TYPE.get(key);
+
+            if (type == null) {
+                throw new IllegalArgumentException("Unknown entity type: " + key);
+            }
+
+            entities.add(type);
+        }
+
+        return Set.copyOf(entities);
+    }
+
+    private static Set<Enchantment> parseEnchantments(Object value) {
+        Set<Enchantment> enchantments = new HashSet<>();
+
+        for (NamespacedKey key : parseKeys(value)) {
+            Enchantment enchantment = Registry.ENCHANTMENT.get(key);
+
+            if (enchantment == null) {
+                throw new IllegalArgumentException("Unknown enchantment: " + key);
+            }
+
+            enchantments.add(enchantment);
+        }
+
+        return Set.copyOf(enchantments);
+    }
+
+    private static double requireNonNegativeDouble(Object value) {
+        if (!(value instanceof Number) && !(value instanceof String)) {
+            throw new IllegalArgumentException("Expected a numeric value: " + value);
+        }
+
+        double result;
+
+        try {
+            result = new BigDecimal(value.toString()).doubleValue();
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid numeric value: " + value, e);
+        }
+
+        if (!Double.isFinite(result) || result < 0.0) {
+            throw new IllegalArgumentException("Expected a finite non-negative number");
+        }
+
+        return result;
     }
 
     private static <E extends Event> JobConditionType<E> type(String path, Class<E> eventType) {
@@ -245,197 +440,4 @@ public final class BuiltinJobConditions {
         return Set.copyOf(materials);
     }
 
-    private static void registerBuildingConditions(Plugin plugin, JobConditionRegistry registry) {
-        registry.register(plugin, type("placed-material", BlockPlaceEvent.class), value -> {
-            Set<Material> materials = parseBlockMaterials(value);
-            return (context, event) -> materials.contains(event.getBlockPlaced().getType());
-        });
-
-        registry.register(plugin, type("fertilized-material", BlockFertilizeEvent.class), value -> {
-            Set<Material> materials = parseBlockMaterials(value);
-            return (context, event) -> materials.contains(event.getBlock().getType());
-        });
-
-        registry.register(plugin, type("bucket-material", PlayerBucketEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getBucket());
-        });
-
-        registry.register(plugin, type("bucket-result", PlayerBucketEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> {
-                ItemStack result = event.getItemStack();
-                return result != null && materials.contains(result.getType());
-            };
-        });
-    }
-
-    private static void registerCombatConditions(Plugin plugin, JobConditionRegistry registry, MobSpawnTracker mobs) {
-        registry.register(
-                plugin, type("entity-type", EntityEvent.class), value -> {
-                    Set<EntityType> entities = parseEntityTypes(value);
-                    return (context, event) -> entities.contains(event.getEntityType());
-                });
-
-        registry.register(plugin, type("minimum-damage", EntityDamageByEntityEvent.class), value -> {
-            double minimum = requireNonNegativeDouble(value);
-            return (context, event) -> event.getFinalDamage() >= minimum;
-        });
-
-        registry.register(plugin, type("damage-mob-eligible", EntityDamageByEntityEvent.class), value -> {
-            boolean expected = requireBoolean(value);
-            return (context, event) -> event.getEntity() instanceof LivingEntity entity
-                    && mobs.isRewardEligible(entity) == expected;
-        });
-    }
-
-    private static void registerItemConditions(Plugin plugin, JobConditionRegistry registry) {
-        registry.register(plugin, type("broken-item", PlayerItemBreakEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getBrokenItem().getType());
-        });
-
-        registry.register(plugin, type("crafted-item", CraftItemEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getRecipe().getResult().getType());
-        });
-
-        registry.register(plugin, type("consumed-item", PlayerItemConsumeEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getItem().getType());
-        });
-
-        registry.register(plugin, type("smelted-item", FurnaceExtractEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getItemType());
-        });
-
-        registry.register(plugin, type("minimum-extracted-amount", FurnaceExtractEvent.class), value -> {
-            int minimum = requireInteger(value, 1);
-            return (context, event) -> event.getItemAmount() >= minimum;
-        });
-
-        registry.register(plugin, type("enchanted-item", EnchantItemEvent.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(event.getItem().getType());
-        });
-
-        registry.register(plugin, type("added-enchantment", EnchantItemEvent.class), value -> {
-            Set<Enchantment> enchantments = parseEnchantments(value);
-            return (context, event) -> event.getEnchantsToAdd().keySet().stream()
-                    .anyMatch(enchantments::contains);
-        });
-    }
-
-    private static void registerExplorationConditions(Plugin plugin, JobConditionRegistry registry) {
-        registry.register(plugin, type("advancement", PlayerAdvancementDoneEvent.class), value -> {
-            Set<NamespacedKey> advancements = parseKeys(value);
-            return (context, event) -> advancements.contains(event.getAdvancement().getKey());
-        });
-
-        registry.register(plugin, type("from-world", PlayerChangedWorldEvent.class), value -> {
-            Set<String> worlds = Set.copyOf(requireStrings(value));
-            return (context, event) -> worlds.contains(event.getFrom().getName());
-        });
-    }
-
-    private static void registerPlayerConditions(Plugin plugin, JobConditionRegistry registry) {
-        registry.register(plugin, type("main-hand-material", Event.class), value -> {
-            Set<Material> materials = parseItemMaterials(value);
-            return (context, event) -> materials.contains(context.player().getInventory()
-                    .getItemInMainHand().getType());
-        });
-
-        registry.register(plugin, type("main-hand-enchantment", Event.class), value -> {
-            Set<Enchantment> enchantments = parseEnchantments(value);
-            return (context, event) -> {
-                ItemStack item = context.player().getInventory().getItemInMainHand();
-                return enchantments.stream().anyMatch(item::containsEnchantment);
-            };
-        });
-
-        registry.register(plugin, type("missing-permission", Event.class), value -> {
-            String permission = requireString(value);
-            return (context, event) -> !context.player().hasPermission(permission);
-        });
-
-        registry.register(plugin, type("maximum-job-level", Event.class), value -> {
-            int maximum = requireInteger(value, 1);
-            return (context, event) -> context.progress().level() <= maximum;
-        });
-
-        registry.register(plugin, type("exact-job-level", Event.class), value -> {
-            int level = requireInteger(value, 1);
-            return (context, event) -> context.progress().level() == level;
-        });
-    }
-
-    private static Set<NamespacedKey> parseKeys(Object value) {
-        Set<NamespacedKey> keys = new HashSet<>();
-
-        for (String name : requireStrings(value)) {
-            String normalized = name.toLowerCase(Locale.ROOT);
-            NamespacedKey key = NamespacedKey.fromString(normalized);
-
-            if (key == null) {
-                throw new IllegalArgumentException("Invalid namespaced key: " + name);
-            }
-
-            keys.add(key);
-        }
-
-        return Set.copyOf(keys);
-    }
-
-    private static Set<EntityType> parseEntityTypes(Object value) {
-        Set<EntityType> entities = new HashSet<>();
-
-        for (NamespacedKey key : parseKeys(value)) {
-            EntityType type = Registry.ENTITY_TYPE.get(key);
-
-            if (type == null) {
-                throw new IllegalArgumentException("Unknown entity type: " + key);
-            }
-
-            entities.add(type);
-        }
-
-        return Set.copyOf(entities);
-    }
-
-    private static Set<Enchantment> parseEnchantments(Object value) {
-        Set<Enchantment> enchantments = new HashSet<>();
-
-        for (NamespacedKey key : parseKeys(value)) {
-            Enchantment enchantment = Registry.ENCHANTMENT.get(key);
-
-            if (enchantment == null) {
-                throw new IllegalArgumentException("Unknown enchantment: " + key);
-            }
-
-            enchantments.add(enchantment);
-        }
-
-        return Set.copyOf(enchantments);
-    }
-
-    private static double requireNonNegativeDouble(Object value) {
-        if (!(value instanceof Number) && !(value instanceof String)) {
-            throw new IllegalArgumentException("Expected a numeric value: " + value);
-        }
-
-        double result;
-
-        try {
-            result = new BigDecimal(value.toString()).doubleValue();
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid numeric value: " + value, e);
-        }
-
-        if (!Double.isFinite(result) || result < 0.0) {
-            throw new IllegalArgumentException("Expected a finite non-negative number");
-        }
-
-        return result;
-    }
 }

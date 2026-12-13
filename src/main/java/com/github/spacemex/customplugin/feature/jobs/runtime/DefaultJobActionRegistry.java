@@ -210,8 +210,9 @@ public final class DefaultJobActionRegistry implements JobActionRegistry {
         }
     }
 
-    <E extends Event> void registerAction(Plugin owner, JobActionType<E> type, Function<E, Player> playerResolver,
-                                          Consumer<E> afterDispatch) {
+    @Override
+    public <E extends Event> void registerAction(Plugin owner, JobActionType<E> type, Function<E, Player> playerResolver,
+                                                 Consumer<E> afterDispatch) {
         requireMainThread();
 
         Objects.requireNonNull(owner);
