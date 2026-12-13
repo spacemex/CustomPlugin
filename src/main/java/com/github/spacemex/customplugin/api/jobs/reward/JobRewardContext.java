@@ -9,7 +9,11 @@ import org.bukkit.entity.Player;
 import java.util.Optional;
 
 public record JobRewardContext(Player player, Job job, NamespacedKey actionId, JobProgress previous,
-                               Optional<ExperienceGain> experienceGain) {
+                               Optional<ExperienceGain> experienceGain, int milestoneLevel) {
+
+    public JobRewardContext(Player player, Job job, NamespacedKey actionId, JobProgress previous, Optional<ExperienceGain> experienceGain) {
+        this(player, job, actionId, previous, experienceGain, 0);
+    }
 
     public JobProgress current() {
         return experienceGain.map(ExperienceGain::current).orElse(previous);
@@ -21,5 +25,9 @@ public record JobRewardContext(Player player, Job job, NamespacedKey actionId, J
 
     public boolean hasLeveledUp() {
         return getLevelsGained() > 0;
+    }
+
+    public boolean isLevelMilestone() {
+        return milestoneLevel > 0;
     }
 }

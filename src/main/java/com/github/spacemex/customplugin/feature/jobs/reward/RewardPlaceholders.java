@@ -34,7 +34,6 @@ public final class RewardPlaceholders {
 
                     yield name;
                 }
-
                 case "uuid" -> context.player().getUniqueId().toString();
                 case "job" -> {
                     if (command) {
@@ -50,7 +49,10 @@ public final class RewardPlaceholders {
                 case "xp_gained" ->
                         String.valueOf(context.experienceGain().map(ExperienceGain::awardedExperience).orElse(0L));
                 case "levels_gained" -> String.valueOf(context.getLevelsGained());
-                case "action" -> context.actionId().toString();
+                case "action" -> context.actionId() == null ? "" : context.actionId().toString();
+                case "highest_level" -> String.valueOf(context.current().highestLevel());
+                case "milestone_level" ->
+                        context.isLevelMilestone() ? String.valueOf(context.milestoneLevel()) : match.group();
                 default -> match.group();
             };
 

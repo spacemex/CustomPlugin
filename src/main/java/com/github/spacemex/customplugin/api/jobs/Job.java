@@ -1,14 +1,15 @@
 package com.github.spacemex.customplugin.api.jobs;
 
 import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
+import com.github.spacemex.customplugin.api.jobs.reward.JobReward;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.Objects;
+import java.util.*;
 
 public record Job(NamespacedKey id, String displayName, String description, ItemStack iconStack, String permission,
-                  int maxLevel, ExperienceCurve experienceCurve) {
+                  int maxLevel, ExperienceCurve experienceCurve, Map<Integer, List<JobReward<?>>> levelRewards) {
 
     public Job {
         Objects.requireNonNull(id);
@@ -32,10 +33,43 @@ public record Job(NamespacedKey id, String displayName, String description, Item
 
         iconStack = iconStack.clone();
         iconStack.setAmount(1);
+
+        Objects.requireNonNull(levelRewards);
+
+        Map<Integer, List<JobReward<?>>> sorted = new TreeMap<>();
+
+        for (var entry : levelRewards.entrySet()) {
+            int level = Objects.requireNonNull(entry.getKey());
+
+            if (level < 2 || level > maxLevel) {
+                throw new IllegalArgumentException("Invalid reward milestone level: " + level);
+            }
+
+            List<JobReward<?>> rewards = List.copyOf(entry.getValue());
+
+            if (rewards.isEmpty()) {
+                throw new IllegalArgumentException("Milestone rewards cannot be empty: " + level);
+            }
+
+            sorted.put(level, rewards);
+        }
+
+        levelRewards = Collections.unmodifiableMap(sorted);
     }
 
-    public Job(NamespacedKey id, String displayName, String description, Material icon, String permission, int maxLevel, ExperienceCurve experienceCurve) {
-        this(id, displayName, description, new ItemStack(icon), permission, maxLevel, experienceCurve);
+    public Job(NamespacedKey id, String displayName, String description, Material icon, String permission, int maxLevel,
+               ExperienceCurve experienceCurve) {
+        this(id, displayName, description, new ItemStack(icon), permission, maxLevel, experienceCurve, Map.of());
+    }
+
+    public Job(NamespacedKey id, String displayName, String description, ItemStack iconStack, String permission, int maxLevel,
+               ExperienceCurve experienceCurve) {
+        this(id, displayName, description, iconStack, permission, maxLevel, experienceCurve, Map.of());
+    }
+
+    public Job(NamespacedKey id, String displayName, String description, Material icon, String permission, int maxLevel,
+               ExperienceCurve experienceCurve, Map<Integer, List<JobReward<?>>> levelRewards) {
+        this(id, displayName, description, new ItemStack(icon), permission, maxLevel, experienceCurve, levelRewards);
     }
 
     public Material icon() {

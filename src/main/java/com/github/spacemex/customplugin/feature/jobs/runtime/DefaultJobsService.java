@@ -35,12 +35,14 @@ public final class DefaultJobsService implements JobsService, Listener {
     private final DefaultJobConditionRegistry conditionRegistry;
     private final DefaultExperienceCurveRegistry curveRegistry;
     private final JobAdministrationService administrationService;
+    private final LevelRewardDispatcher levelRewardDispatcher;
 
     public DefaultJobsService(Plugin plugin, int defaultLimit, JobRepository repository) {
         this.permissions = new JobPermissions(defaultLimit);
         this.curveRegistry = new DefaultExperienceCurveRegistry();
         this.conditionRegistry = new DefaultJobConditionRegistry();
         this.rewardRegistry = new DefaultJobRewardRegistry();
+        this.levelRewardDispatcher = new LevelRewardDispatcher(plugin, rewardRegistry);
         this.actionRegistry = new DefaultJobActionRegistry(plugin, this);
         this.profiles = new JobProfileStore(plugin, repository);
         this.administrationService = new DefaultJobAdministrationService(this, profiles);
@@ -229,6 +231,7 @@ public final class DefaultJobsService implements JobsService, Listener {
 
         if (result.hasLeveledUp()) {
             pluginManager.callEvent(new JobLevelUpEvent(result));
+            levelRewardDispatcher.dispatch(player, job, result);
         }
 
         return Optional.of(result);

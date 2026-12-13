@@ -6,6 +6,7 @@ import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.database.DatabaseType;
 import org.bukkit.NamespacedKey;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,8 +17,7 @@ import java.util.concurrent.CompletableFuture;
 @SuppressWarnings("all")
 public final class JobRepository {
 
-    private static final int SCHEMA_VERSION = 1;
-
+    private static final int SCHEMA_VERSION = 2;
     private final DatabaseService database;
 
     public JobRepository(DatabaseService database) {
@@ -28,7 +28,6 @@ public final class JobRepository {
         database.execute(connection -> {
 
             try (var statement = connection.createStatement()) {
-
                 statement.executeUpdate("""
                         CREATE TABLE IF NOT EXISTS
                         customplugin_schema_versions (
@@ -56,12 +55,10 @@ public final class JobRepository {
             }
 
             if (version > SCHEMA_VERSION) {
-                throw new SQLException(
-                        "Unsupported Jobs schema version: " + version);
+                throw new SQLException("Unsupported Jobs schema version: " + version);
             }
 
             try (var statement = connection.createStatement()) {
-
                 statement.executeUpdate("""
                         CREATE TABLE IF NOT EXISTS
                         customplugin_player_jobs (
@@ -75,8 +72,11 @@ public final class JobRepository {
                         """);
             }
 
-            if (version == 0) {
+            if (version < 2) {
+                migrateToVersion2(connection);
+            }
 
+            if (version == 0) {
                 try (var statement = connection.prepareStatement("""
                         INSERT INTO customplugin_schema_versions
                             (feature, version)
@@ -85,6 +85,17 @@ public final class JobRepository {
 
                     statement.setString(1, "jobs");
                     statement.setInt(2, SCHEMA_VERSION);
+                    statement.executeUpdate();
+                }
+            } else if (version < SCHEMA_VERSION) {
+                try (var statement = connection.prepareStatement("""
+                        UPDATE customplugin_schema_versions
+                        SET version = ?
+                        WHERE feature = ?
+                        """)) {
+
+                    statement.setInt(1, SCHEMA_VERSION);
+                    statement.setString(2, "jobs");
                     statement.executeUpdate();
                 }
             }
@@ -98,7 +109,7 @@ public final class JobRepository {
             Map<NamespacedKey, JobProgress> jobs = new HashMap<>();
 
             try (var statement = connection.prepareStatement("""
-                    SELECT job_id, job_level, experience, active
+                    SELECT job_id, job_level, experience, active, highest_level
                     FROM customplugin_player_jobs
                     WHERE player_uuid = ?
                     """)) {
@@ -117,7 +128,8 @@ public final class JobRepository {
                         JobProgress progress = new JobProgress(
                                 result.getInt("job_level"),
                                 result.getLong("experience"),
-                                result.getBoolean("active")
+                                result.getBoolean("active"),
+                                result.getInt("highest_level")
                         );
 
                         jobs.put(jobId, progress);
@@ -142,10 +154,11 @@ public final class JobRepository {
                         statement.setInt(3, progress.level());
                         statement.setLong(4, progress.experience());
                         statement.setBoolean(5, progress.active());
-                        statement.setInt(6, progress.level());
-                        statement.setLong(7, progress.experience());
-                        statement.setBoolean(8, progress.active());
-
+                        statement.setInt(6, progress.highestLevel());
+                        statement.setInt(7, progress.level());
+                        statement.setLong(8, progress.experience());
+                        statement.setBoolean(9, progress.active());
+                        statement.setInt(10, progress.highestLevel());
                         statement.addBatch();
                     }
                 }
@@ -168,8 +181,15 @@ public final class JobRepository {
     private String getUpsertQuery() {
         String insert = """
                 INSERT INTO customplugin_player_jobs
-                (player_uuid, job_id, job_level, experience, active)
-                VALUES (?, ?, ?, ?, ?)
+                (
+                    player_uuid,
+                    job_id,
+                    job_level,
+                    experience,
+                    active,
+                    highest_level
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
         if (database.getType() == DatabaseType.SQLITE) {
@@ -178,7 +198,8 @@ public final class JobRepository {
                     DO UPDATE SET
                         job_level = ?,
                         experience = ?,
-                        active = ?
+                        active = ?,
+                        highest_level = ?
                     """;
         }
 
@@ -186,7 +207,46 @@ public final class JobRepository {
                 ON DUPLICATE KEY UPDATE
                     job_level = ?,
                     experience = ?,
-                    active = ?
+                    active = ?,
+                    highest_level = ?
                 """;
+    }
+
+    private void migrateToVersion2(Connection connection) throws SQLException {
+        boolean columnExists = false;
+
+        try (var statement = connection.createStatement();
+             var result = statement.executeQuery("""
+                     SELECT *
+                     FROM customplugin_player_jobs
+                     WHERE 1 = 0
+                     """)) {
+
+            var metadata = result.getMetaData();
+
+            for (int i = 1; i <= metadata.getColumnCount(); i++) {
+                if (metadata.getColumnName(i).equalsIgnoreCase("highest_level")) {
+                    columnExists = true;
+                    break;
+                }
+            }
+        }
+
+        try (var statement = connection.createStatement()) {
+
+            if (!columnExists) {
+                statement.executeUpdate("""
+                        ALTER TABLE customplugin_player_jobs
+                        ADD COLUMN highest_level INTEGER NOT NULL DEFAULT 0
+                        """);
+            }
+
+            // Initialize existing progression records.
+            statement.executeUpdate("""
+                    UPDATE customplugin_player_jobs
+                    SET highest_level = job_level
+                    WHERE highest_level < job_level
+                    """);
+        }
     }
 }

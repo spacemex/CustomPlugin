@@ -1,10 +1,10 @@
 package com.github.spacemex.customplugin.feature.jobs.definition;
 
-import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
 import com.github.spacemex.customplugin.api.jobs.Job;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
+import com.github.spacemex.customplugin.api.jobs.curve.ExperienceCurve;
+import com.github.spacemex.customplugin.api.jobs.reward.JobReward;
 import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
@@ -28,7 +28,8 @@ public final class YamlJobCompiler {
             "permission",
             "permission-default",
             "progression",
-            "actions"
+            "actions",
+            "level-rewards"
     );
 
     private final JobsService jobs;
@@ -66,7 +67,8 @@ public final class YamlJobCompiler {
         }
 
         ExperienceCurve curve = compileCurve(progression, maxLevel);
-        Job job = new Job(id, displayName, description, icon, permission, maxLevel, curve);
+        var levelRewards = compileLevelRewards(config, maxLevel);
+        Job job = new Job(id, displayName, description, icon, permission, maxLevel, curve, levelRewards);
         var actions = actionCompiler.compile(id, config.get("actions"));
 
         return new CompiledJobDefinition(job, permissionDefault, actions);
@@ -177,5 +179,65 @@ public final class YamlJobCompiler {
                 throw new IllegalArgumentException("Unknown property: " + key);
             }
         }
+    }
+
+    private Map<Integer, List<JobReward<?>>> compileLevelRewards(ConfigurationSection config, int maxLevel) {
+        if (!config.contains("level-rewards")) {
+            return Map.of();
+        }
+
+        ConfigurationSection section = requireSection(config, "level-rewards");
+        Map<Integer, List<JobReward<?>>> milestones = new TreeMap<>();
+
+        for (String levelKey : section.getKeys(false)) {
+            try {
+                int level = Integer.parseInt(levelKey);
+
+                if (level < 2 || level > maxLevel) {
+                    throw new IllegalArgumentException("Milestone level is outside the job's level range");
+                }
+
+                if (milestones.containsKey(level)) {
+                    throw new IllegalArgumentException("Duplicate milestone level: " + level);
+                }
+
+                ConfigurationSection rewardSection = requireSection(section, levelKey);
+
+                List<JobReward<?>> rewards = new ArrayList<>();
+                Set<NamespacedKey> seen = new HashSet<>();
+
+                for (var entry : rewardSection.getValues(false).entrySet()) {
+
+                    String type = entry.getKey();
+
+                    if (!type.contains(":")) {
+                        type = PLUGIN_ID + ":" + type;
+                    }
+
+                    NamespacedKey rewardId = NamespacedKey.fromString(type);
+
+                    if (rewardId == null) {
+                        throw new IllegalArgumentException("Invalid reward type: " + type);
+                    }
+
+                    if (!seen.add(rewardId)) {
+                        throw new IllegalArgumentException("Duplicate reward type: " + rewardId);
+                    }
+
+                    rewards.add(jobs.rewards().deserialize(rewardId, entry.getValue()));
+                }
+
+                if (rewards.isEmpty()) {
+                    throw new IllegalArgumentException("Milestone reward cannot be empty");
+                }
+
+                milestones.put(level, List.copyOf(rewards));
+
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Invalid level reward at level " + levelKey + ": " + e.getMessage(), e);
+            }
+        }
+
+        return milestones;
     }
 }
