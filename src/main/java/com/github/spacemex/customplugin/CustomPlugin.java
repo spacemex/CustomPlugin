@@ -12,6 +12,7 @@ import com.github.spacemex.customplugin.feature.jobs.listener.JobNotificationLis
 import com.github.spacemex.customplugin.feature.jobs.protection.MobSpawnTracker;
 import com.github.spacemex.customplugin.feature.jobs.protection.PlacedBlockTracker;
 import com.github.spacemex.customplugin.feature.jobs.reward.BuiltinRewardDeserializers;
+import com.github.spacemex.customplugin.feature.jobs.reward.ItemReward;
 import com.github.spacemex.customplugin.feature.jobs.reward.VaultMoneyReward;
 import com.github.spacemex.customplugin.feature.jobs.runtime.BuiltinJobActions;
 import com.github.spacemex.customplugin.feature.jobs.runtime.DefaultJobsService;
@@ -203,8 +204,7 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void registerBuiltinRewards() {
-        if (vault.economyHook() != null) {
-
+        if (vault != null && vault.economyHook() != null) {
             jobsService.rewards().register(this, JobRewards.MONEY, new VaultMoneyReward(this),
                     BuiltinRewardDeserializers::money);
         } else {
@@ -212,6 +212,8 @@ public final class CustomPlugin extends JavaPlugin {
                     },
                     BuiltinRewardDeserializers::money);
         }
+
+        jobsService.rewards().register(this, JobRewards.ITEMS, new ItemReward(), BuiltinRewardDeserializers::items);
     }
 
     private void initializeGui() {

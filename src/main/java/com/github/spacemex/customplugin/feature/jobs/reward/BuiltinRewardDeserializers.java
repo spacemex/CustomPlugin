@@ -1,6 +1,12 @@
 package com.github.spacemex.customplugin.feature.jobs.reward;
 
+import com.github.spacemex.customplugin.api.jobs.reward.data.ItemRewardData;
+import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
+import org.bukkit.inventory.ItemStack;
+
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class BuiltinRewardDeserializers {
 
@@ -24,5 +30,31 @@ public final class BuiltinRewardDeserializers {
         }
 
         return amount;
+    }
+
+    public static ItemRewardData items(Object value) {
+        if (!(value instanceof List<?> entries)) {
+            throw new IllegalArgumentException("Expected a list of reward items");
+        }
+
+        if (entries.isEmpty()) {
+            throw new IllegalArgumentException("Item reward cannot be empty");
+        }
+
+        if (entries.size() > ItemRewardData.MAX_ITEMS) {
+            throw new IllegalArgumentException("Too many items in reward");
+        }
+
+        List<ItemStack> items = new ArrayList<>();
+
+        for (int i = 0; i < entries.size(); i++) {
+            try {
+                items.add(ItemStackDeserializer.deserialize(entries.get(i)));
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Invalid reward item at index " + i + ": " + e.getMessage(), e);
+            }
+        }
+
+        return new ItemRewardData(items);
     }
 }
