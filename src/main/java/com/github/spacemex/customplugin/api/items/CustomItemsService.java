@@ -1,7 +1,10 @@
 package com.github.spacemex.customplugin.api.items;
 
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
+import com.github.spacemex.customplugin.api.items.property.ItemPropertyTypes;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -50,6 +53,8 @@ public interface CustomItemsService {
 
     ItemPropertyRegistry properties();
 
+    ItemBehaviorRegistry behaviors();
+
     default ItemStack createItem(NamespacedKey id) {
         return createItem(id, 1);
     }
@@ -60,5 +65,9 @@ public interface CustomItemsService {
 
     default boolean isCustomItem(ItemStack stack, NamespacedKey id) {
         return identify(stack).map(item -> item.id().equals(id)).orElse(false);
+    }
+
+    default boolean canUse(Player player, CustomItem item) {
+        return item.getProperty(ItemPropertyTypes.USAGE_PERMISSION).map(player::hasPermission).orElse(true);
     }
 }

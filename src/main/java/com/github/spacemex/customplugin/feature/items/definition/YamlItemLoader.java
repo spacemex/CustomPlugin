@@ -34,7 +34,7 @@ public final class YamlItemLoader {
         this.plugin = Objects.requireNonNull(plugin);
         this.items = Objects.requireNonNull(items);
         this.directory = plugin.getDataFolder().toPath().resolve("items");
-        this.compiler = new YamlItemCompiler(items.properties());
+        this.compiler = new YamlItemCompiler(items.properties(), items.behaviors());
     }
 
     public void loadAll() {

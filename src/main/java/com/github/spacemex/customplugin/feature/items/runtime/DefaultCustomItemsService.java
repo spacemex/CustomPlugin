@@ -2,7 +2,11 @@ package com.github.spacemex.customplugin.feature.items.runtime;
 
 import com.github.spacemex.customplugin.api.items.CustomItem;
 import com.github.spacemex.customplugin.api.items.CustomItemsService;
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
+import com.github.spacemex.customplugin.feature.items.behavior.DefaultItemBehaviorRegistry;
 import com.github.spacemex.customplugin.feature.items.property.DefaultItemPropertyRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -22,6 +26,7 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
     private static final NamespacedKey ITEM_ID = new NamespacedKey(PLUGIN_ID, "item_id");
     private final Map<NamespacedKey, RegisteredItem> items = new LinkedHashMap<>();
     private final DefaultItemPropertyRegistry propertyRegistry = new DefaultItemPropertyRegistry();
+    private final DefaultItemBehaviorRegistry behaviorRegistry = new DefaultItemBehaviorRegistry();
 
     @Override
     public void registerItem(Plugin owner, CustomItem item) {
@@ -143,18 +148,28 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         return propertyRegistry;
     }
 
+    @Override
+    public ItemBehaviorRegistry behaviors() {
+        return behaviorRegistry;
+    }
+
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
         Plugin owner = event.getPlugin();
 
         unregisterItems(event.getPlugin());
+
         propertyRegistry.unregisterAll(owner);
+        behaviorRegistry.unregisterAll(owner);
     }
 
     public void shutdown() {
         requireMainThread();
+
         items.clear();
+
         propertyRegistry.shutdown();
+        behaviorRegistry.shutdown();
     }
 
     private void requireMainThread() {
@@ -184,6 +199,15 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         for (var property : item.properties().values().values()) {
             propertyRegistry.validate(property);
         }
+
+        for (var behavior : item.behaviors()) {
+            behaviorRegistry.validate(behavior);
+        }
+    }
+
+    public void executeBehavior(ItemBehaviorContext context, ItemBehavior<?> behavior) {
+        requireMainThread();
+        behaviorRegistry.execute(context, behavior);
     }
 
     public void updateYamlItems(Plugin owner, Map<NamespacedKey, CustomItem> previousItems, Collection<CustomItem> replacements,

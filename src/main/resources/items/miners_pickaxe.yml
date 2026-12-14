@@ -24,3 +24,8 @@ properties:
   prevent-dropping: true
   prevent-crafting: true
   prevent-renaming: true
+
+behaviors:
+  - type: message
+    trigger: block_break
+    text: "&6Your mining tool grows stronger!"

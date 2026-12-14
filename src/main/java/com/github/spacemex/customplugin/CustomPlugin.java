@@ -6,8 +6,11 @@ import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.feature.items.behavior.BuiltinItemBehaviors;
 import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
 import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
+import com.github.spacemex.customplugin.feature.items.listener.ItemBehaviorListener;
+import com.github.spacemex.customplugin.feature.items.listener.ItemRestrictionListener;
 import com.github.spacemex.customplugin.feature.items.property.BuiltinItemProperties;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
@@ -60,6 +63,9 @@ public final class CustomPlugin extends JavaPlugin {
 
     private YamlJobLoader yamlJobLoader;
     private YamlItemLoader yamlItemLoader;
+
+    private ItemRestrictionListener itemRestrictionListener;
+    private ItemBehaviorListener itemBehaviorListener;
 
     @Override
     public void onEnable() {
@@ -225,6 +231,16 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void shutdownItems() {
+        if (itemRestrictionListener != null) {
+            org.bukkit.event.HandlerList.unregisterAll(itemRestrictionListener);
+            itemRestrictionListener = null;
+        }
+
+        if (itemBehaviorListener != null) {
+            org.bukkit.event.HandlerList.unregisterAll(itemBehaviorListener);
+            itemBehaviorListener = null;
+        }
+
         if (customItemsService == null) {
             return;
         }
@@ -286,18 +302,29 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void initializeItems() {
+
         customItemsService = new DefaultCustomItemsService();
 
         BuiltinItemProperties.register(this, customItemsService.properties());
+        BuiltinItemBehaviors.register(this, papi, customItemsService.behaviors());
 
         yamlItemLoader = new YamlItemLoader(this, customItemsService);
         yamlItemLoader.loadAll();
 
+        var pluginManager = getServer().getPluginManager();
 
-        getServer().getPluginManager().registerEvents(customItemsService, this);
+        pluginManager.registerEvents(customItemsService, this);
+
+        itemRestrictionListener = new ItemRestrictionListener(customItemsService);
+        itemBehaviorListener = new ItemBehaviorListener(this, customItemsService);
+
+        pluginManager.registerEvents(itemRestrictionListener, this);
+        pluginManager.registerEvents(itemBehaviorListener, this);
+
         getServer().getServicesManager().register(CustomItemsService.class, customItemsService, this, ServicePriority.Normal);
 
         getLogger().info("Registered " + customItemsService.properties().getTypes().size() + " custom item property type(s).");
+        getLogger().info("Registered " + customItemsService.behaviors().getTypes().size() + " custom item behavior type(s).");
         getLogger().info("Custom Items service initialized with " + customItemsService.getItems().size() + " registered item(s).");
     }
 

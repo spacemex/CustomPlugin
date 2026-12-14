@@ -7,7 +7,8 @@ item:
     name: "&d&lHealing Crystal"
     lore:
       - "&7A crystal filled with energy."
-      - "&dAbility: Coming Soon"
+      - ""
+      - "&eRight-click to activate."
     glint: true
     max-stack-size: 16
 
@@ -15,3 +16,12 @@ properties:
   rarity: EPIC
   category: CONSUMABLES
   prevent-crafting: true
+
+behaviors:
+  - type: message
+    trigger: right_click
+    text: "&dThe crystal pulses with magical energy."
+
+  - type: message
+    trigger: left_click
+    text: "&7You examine the crystal."

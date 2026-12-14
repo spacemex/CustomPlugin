@@ -1,5 +1,6 @@
 package com.github.spacemex.customplugin.api.items;
 
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
 import com.github.spacemex.customplugin.api.items.property.ItemProperties;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyType;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyTypes;
@@ -7,10 +8,12 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties) {
+public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties,
+                         List<ItemBehavior<?>> behaviors) {
 
     public CustomItem {
         Objects.requireNonNull(id);
@@ -27,6 +30,12 @@ public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties pr
 
         template = template.clone();
         template.setAmount(1);
+
+        behaviors = List.copyOf(behaviors);
+
+        if (behaviors.size() > 32) {
+            throw new IllegalArgumentException("An item cannot contain more than 32 behaviors");
+        }
     }
 
     public CustomItem(NamespacedKey id, ItemStack template) {
@@ -39,6 +48,14 @@ public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties pr
 
     public CustomItem(NamespacedKey id, Material material, ItemProperties properties) {
         this(id, new ItemStack(material), properties);
+    }
+
+    public CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties) {
+        this(id, template, properties, List.of());
+    }
+
+    public CustomItem(NamespacedKey id, Material material, ItemProperties properties, List<ItemBehavior<?>> behaviors) {
+        this(id, new ItemStack(material), properties, behaviors);
     }
 
     @Override
