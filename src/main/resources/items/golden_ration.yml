@@ -1,0 +1,39 @@
+id: "customplugin:golden_ration"
+enabled: true
+
+item:
+  material: GOLD_NUGGET
+  meta:
+    name: "&6&lGolden Ration"
+    lore:
+      - "&7A magically preserved ration."
+      - ""
+      - "&aRestores 4 hunger icons."
+      - "&eRight-click to consume."
+    glint: true
+    max-stack-size: 16
+
+properties:
+  rarity: RARE
+  category: CONSUMABLES
+  prevent-crafting: true
+
+abilities:
+  - id: nourish
+    trigger: right_click
+    cooldown: 5
+    consume-item: 1
+
+    conditions:
+      minimum-missing-food: 4
+
+    behaviors:
+      - type: feed
+        food: 8
+        saturation: 6.0
+
+      - type: sound
+        sound: "minecraft:entity.player.burp"
+
+      - type: message
+        text: "&6You consumed a Golden Ration."

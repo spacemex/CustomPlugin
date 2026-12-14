@@ -9,6 +9,7 @@ import com.github.spacemex.customplugin.core.gui.GuiManager;
 import com.github.spacemex.customplugin.feature.items.behavior.BuiltinAbilityBehaviors;
 import com.github.spacemex.customplugin.feature.items.behavior.BuiltinItemBehaviors;
 import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
+import com.github.spacemex.customplugin.feature.items.condition.BuiltinItemConditions;
 import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
 import com.github.spacemex.customplugin.feature.items.listener.ItemBehaviorListener;
 import com.github.spacemex.customplugin.feature.items.listener.ItemRestrictionListener;
@@ -309,6 +310,7 @@ public final class CustomPlugin extends JavaPlugin {
         BuiltinItemProperties.register(this, customItemsService.properties());
         BuiltinItemBehaviors.register(this, papi, customItemsService.behaviors());
         BuiltinAbilityBehaviors.register(this, customItemsService.behaviors());
+        BuiltinItemConditions.register(this, customItemsService.conditions());
 
         yamlItemLoader = new YamlItemLoader(this, customItemsService);
         yamlItemLoader.loadAll();
@@ -325,6 +327,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         getServer().getServicesManager().register(CustomItemsService.class, customItemsService, this, ServicePriority.Normal);
 
+        getLogger().info("Registered " + customItemsService.conditions().getTypes().size() + " custom item condition type(s).");
         getLogger().info("Registered " + customItemsService.properties().getTypes().size() + " custom item property type(s).");
         getLogger().info("Registered " + customItemsService.behaviors().getTypes().size() + " custom item behavior type(s).");
         getLogger().info("Custom Items service initialized with " + customItemsService.getItems().size() + " registered item(s).");

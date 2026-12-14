@@ -6,6 +6,8 @@ import com.github.spacemex.customplugin.api.items.ability.ItemAbility;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
 import com.github.spacemex.customplugin.api.items.behavior.ItemTrigger;
+import com.github.spacemex.customplugin.api.items.condition.ItemCondition;
+import com.github.spacemex.customplugin.api.items.condition.ItemConditionRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemProperties;
 import com.github.spacemex.customplugin.api.items.property.ItemProperty;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
@@ -32,10 +34,12 @@ public final class YamlItemCompiler {
 
     private final ItemPropertyRegistry properties;
     private final ItemBehaviorRegistry behaviors;
+    private final ItemConditionRegistry conditions;
 
-    public YamlItemCompiler(ItemPropertyRegistry properties, ItemBehaviorRegistry behaviors) {
+    public YamlItemCompiler(ItemPropertyRegistry properties, ItemBehaviorRegistry behaviors, ItemConditionRegistry conditions) {
         this.properties = Objects.requireNonNull(properties);
         this.behaviors = Objects.requireNonNull(behaviors);
+        this.conditions = Objects.requireNonNull(conditions);
     }
 
     public CustomItem compile(ConfigurationSection config) {
@@ -251,23 +255,41 @@ public final class YamlItemCompiler {
     }
 
     private AbilityConditions compileAbilityConditions(Object raw) {
-        Map<?, ?> entry = requireMap(raw, "ability conditions");
+        Map<?, ?> entries = requireMap(raw, "ability conditions");
 
-        validateMapFields(entry, Set.of("minimum-missing-health", "permission", "sneaking"));
-
-        double minimumMissingHealth = entry.containsKey("minimum-missing-health") ? requireDecimal(entry.get("minimum-missing-health")).doubleValue() : 0.0;
-        String permission = entry.containsKey("permission") ? requireText(entry.get("permission"), "permission") : null;
-        Boolean sneaking = null;
-
-        if (entry.containsKey("sneaking")) {
-            if (!(entry.get("sneaking") instanceof Boolean value)) {
-                throw new IllegalArgumentException("Sneaking condition must be a boolean");
-            }
-
-            sneaking = value;
+        if (entries.size() > 32) {
+            throw new IllegalArgumentException("Too many ability conditions");
         }
 
-        return new AbilityConditions(minimumMissingHealth, permission, sneaking);
+        List<ItemCondition<?>> compiled = new ArrayList<>();
+        Set<NamespacedKey> seen = new HashSet<>();
+
+        for (var entry : entries.entrySet()) {
+            try {
+                String name = requireText(entry.getKey(), "condition identifier");
+
+                if (!name.contains(":")) {
+                    name = PLUGIN_ID + ":" + name;
+                }
+
+                NamespacedKey id = NamespacedKey.fromString(name);
+
+                if (id == null) {
+                    throw new IllegalArgumentException("Invalid condition identifier: " + name);
+                }
+
+                if (!seen.add(id)) {
+                    throw new IllegalArgumentException("Duplicate ability condition: " + id);
+                }
+
+                compiled.add(conditions.deserialize(id, entry.getValue()));
+
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Invalid ability condition " + entry.getKey() + ": " + e.getMessage(), e);
+            }
+        }
+
+        return new AbilityConditions(compiled);
     }
 
     private static Map<?, ?> requireMap(Object value, String field) {

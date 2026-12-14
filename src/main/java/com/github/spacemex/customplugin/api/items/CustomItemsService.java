@@ -1,6 +1,7 @@
 package com.github.spacemex.customplugin.api.items;
 
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
+import com.github.spacemex.customplugin.api.items.condition.ItemConditionRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyTypes;
 import org.bukkit.NamespacedKey;
@@ -54,6 +55,8 @@ public interface CustomItemsService {
     ItemPropertyRegistry properties();
 
     ItemBehaviorRegistry behaviors();
+
+    ItemConditionRegistry conditions();
 
     default ItemStack createItem(NamespacedKey id) {
         return createItem(id, 1);

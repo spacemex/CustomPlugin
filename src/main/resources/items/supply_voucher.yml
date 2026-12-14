@@ -1,0 +1,35 @@
+id: "customplugin:supply_voucher"
+enabled: true
+
+item:
+  material: PAPER
+  meta:
+    name: "&6&lSupply Voucher"
+    lore:
+      - "&7Redeem for supplies."
+      - ""
+      - "&a16 Bread"
+      - "&a8 Torches"
+    glint: true
+
+properties:
+  rarity: UNCOMMON
+  category: VOUCHERS
+  prevent-crafting: true
+  prevent-renaming: true
+
+abilities:
+  - id: redeem
+    trigger: right_click
+    cooldown: 2
+    consume-item: 1
+
+    behaviors:
+      - type: command
+        command: "minecraft:give {player} bread 16"
+
+      - type: command
+        command: "minecraft:give {player} torch 8"
+
+      - type: message
+        text: "&aSuccessfully redeemed your supply voucher!"

@@ -5,8 +5,10 @@ import com.github.spacemex.customplugin.api.items.CustomItemsService;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
+import com.github.spacemex.customplugin.api.items.condition.ItemConditionRegistry;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
 import com.github.spacemex.customplugin.feature.items.behavior.DefaultItemBehaviorRegistry;
+import com.github.spacemex.customplugin.feature.items.condition.DefaultItemConditionRegistry;
 import com.github.spacemex.customplugin.feature.items.property.DefaultItemPropertyRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -27,6 +29,7 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
     private final Map<NamespacedKey, RegisteredItem> items = new LinkedHashMap<>();
     private final DefaultItemPropertyRegistry propertyRegistry = new DefaultItemPropertyRegistry();
     private final DefaultItemBehaviorRegistry behaviorRegistry = new DefaultItemBehaviorRegistry();
+    private final DefaultItemConditionRegistry conditionRegistry = new DefaultItemConditionRegistry();
 
     @Override
     public void registerItem(Plugin owner, CustomItem item) {
@@ -153,6 +156,11 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         return behaviorRegistry;
     }
 
+    @Override
+    public ItemConditionRegistry conditions() {
+        return conditionRegistry;
+    }
+
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
         Plugin owner = event.getPlugin();
@@ -161,6 +169,7 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
 
         propertyRegistry.unregisterAll(owner);
         behaviorRegistry.unregisterAll(owner);
+        conditionRegistry.unregisterAll(owner);
     }
 
     public void shutdown() {
@@ -170,6 +179,7 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
 
         propertyRegistry.shutdown();
         behaviorRegistry.shutdown();
+        conditionRegistry.shutdown();
     }
 
     private void requireMainThread() {
@@ -205,6 +215,16 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         }
 
         for (var ability : item.abilities()) {
+            for (var behavior : ability.behaviors()) {
+                behaviorRegistry.validate(behavior);
+            }
+        }
+
+        for (var ability : item.abilities()) {
+            for (var condition : ability.conditions().values()) {
+                conditionRegistry.validate(condition);
+            }
+
             for (var behavior : ability.behaviors()) {
                 behaviorRegistry.validate(behavior);
             }

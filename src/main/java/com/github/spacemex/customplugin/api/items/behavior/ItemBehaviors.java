@@ -1,8 +1,10 @@
 package com.github.spacemex.customplugin.api.items.behavior;
 
+import com.github.spacemex.customplugin.api.items.behavior.data.FeedBehaviorData;
 import com.github.spacemex.customplugin.api.items.behavior.data.ParticleBehaviorData;
 import com.github.spacemex.customplugin.api.items.behavior.data.SoundBehaviorData;
 import org.bukkit.NamespacedKey;
+import org.bukkit.potion.PotionEffect;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -18,6 +20,10 @@ public final class ItemBehaviors {
     public static final ItemBehaviorType<Double> HEAL;
     public static final ItemBehaviorType<SoundBehaviorData> SOUND;
     public static final ItemBehaviorType<ParticleBehaviorData> PARTICLE;
+    public static final ItemBehaviorType<FeedBehaviorData> FEED;
+    public static final ItemBehaviorType<PotionEffect> POTION_EFFECT;
+    public static final ItemBehaviorType<Integer> GIVE_EXPERIENCE;
+    public static final ItemBehaviorType<String> COMMAND;
 
     public static ItemBehavior<String> message(ItemTrigger trigger, String text) {
         return ItemBehavior.of(MESSAGE, trigger, text);
@@ -35,6 +41,22 @@ public final class ItemBehaviors {
         return ItemBehavior.of(PARTICLE, trigger, data);
     }
 
+    public static ItemBehavior<FeedBehaviorData> feed(ItemTrigger trigger, FeedBehaviorData data) {
+        return ItemBehavior.of(FEED, trigger, data);
+    }
+
+    public static ItemBehavior<PotionEffect> potionEffect(ItemTrigger trigger, PotionEffect effect) {
+        return ItemBehavior.of(POTION_EFFECT, trigger, effect);
+    }
+
+    public static ItemBehavior<Integer> giveExperience(ItemTrigger trigger, int amount) {
+        return ItemBehavior.of(GIVE_EXPERIENCE, trigger, amount);
+    }
+
+    public static ItemBehavior<String> command(ItemTrigger trigger, String command) {
+        return ItemBehavior.of(COMMAND, trigger, command);
+    }
+
     @SuppressWarnings("all")
     private static <T> ItemBehaviorType<T> register(String id, Class<T> value, Set<ItemTrigger> triggers, boolean requiresAbility) {
         return new ItemBehaviorType<T>(new NamespacedKey(PLUGIN_ID, id), value, triggers, requiresAbility);
@@ -45,9 +67,15 @@ public final class ItemBehaviors {
     }
 
     static {
+        Set<ItemTrigger> abilityTriggers = Set.of(ItemTrigger.RIGHT_CLICK, ItemTrigger.LEFT_CLICK);
+
         MESSAGE = register("message", String.class, EnumSet.allOf(ItemTrigger.class));
-        HEAL = register("heal", Double.class, Set.of(ItemTrigger.RIGHT_CLICK, ItemTrigger.LEFT_CLICK), true);
+        HEAL = register("heal", Double.class, abilityTriggers, true);
         SOUND = register("sound", SoundBehaviorData.class, EnumSet.allOf(ItemTrigger.class));
         PARTICLE = register("particle", ParticleBehaviorData.class, EnumSet.allOf(ItemTrigger.class));
+        FEED = register("feed", FeedBehaviorData.class, abilityTriggers, true);
+        POTION_EFFECT = register("potion_effect", PotionEffect.class, abilityTriggers, true);
+        GIVE_EXPERIENCE = register("give_experience", Integer.class, abilityTriggers, true);
+        COMMAND = register("command", String.class, abilityTriggers, true);
     }
 }

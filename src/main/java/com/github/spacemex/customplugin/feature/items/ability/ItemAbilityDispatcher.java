@@ -2,6 +2,7 @@ package com.github.spacemex.customplugin.feature.items.ability;
 
 import com.github.spacemex.customplugin.api.items.ability.ItemAbility;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
+import com.github.spacemex.customplugin.api.items.event.ItemAbilityActivateEvent;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -94,7 +95,9 @@ public final class ItemAbilityDispatcher {
                 continue;
             }
 
-            if (!ability.conditions().matches(player)) {
+            ItemBehaviorContext abilityContext = context.withAbility(ability.id());
+
+            if (!ability.conditions().matches(abilityContext, items.conditions())) {
                 if (failure == null) {
                     failure = "Ability conditions are not satisfied.";
                 }
@@ -109,7 +112,6 @@ public final class ItemAbilityDispatcher {
             if (remaining > 0) {
                 if (failure == null) {
                     long seconds = (long) Math.ceil(remaining / 1_000_000_000.0);
-
                     failure = "Ability on cooldown for " + seconds + "s.";
                 }
 
@@ -127,10 +129,28 @@ public final class ItemAbilityDispatcher {
             }
 
             for (var behavior : ability.behaviors()) {
+
                 items.behaviors().validate(behavior);
             }
 
-            if (!isActivationValid(context, heldSlot, worldId) || !ability.conditions().matches(player)) {
+            ItemAbilityActivateEvent event = new ItemAbilityActivateEvent(abilityContext, ability);
+
+            plugin.getServer().getPluginManager().callEvent(event);
+
+            if (event.isCancelled()) {
+                return;
+            }
+
+            if (!ability.conditions().matches(abilityContext, items.conditions())) {
+                return;
+            }
+
+            for (var behavior : ability.behaviors()) {
+
+                items.behaviors().validate(behavior);
+            }
+
+            if (!isActivationValid(context, heldSlot, worldId)) {
                 return;
             }
 
@@ -140,9 +160,9 @@ public final class ItemAbilityDispatcher {
                 return;
             }
 
-            consume(context, current, ability.consumeItem());
+            consume(abilityContext, current, ability.consumeItem());
             startCooldown(key, ability.cooldownSeconds());
-            execute(context.withAbility(ability.id()), ability);
+            execute(abilityContext, ability);
 
             return;
         }

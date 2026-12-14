@@ -1,0 +1,45 @@
+id: "customplugin:swift_feather"
+enabled: true
+
+item:
+  material: FEATHER
+  meta:
+    name: "&b&lSwift Feather"
+    lore:
+      - "&7A feather imbued with wind magic."
+      - ""
+      - "&bSpeed II for 30 seconds"
+      - "&eCooldown: 60 seconds"
+    glint: true
+    max-stack-size: 1
+
+properties:
+  rarity: EPIC
+  category: CHARMS
+  prevent-crafting: true
+  prevent-renaming: true
+
+abilities:
+  - id: swift
+    trigger: right_click
+    cooldown: 60
+    consume-item: 0
+
+    conditions:
+      missing-potion-effect: "minecraft:speed"
+
+    behaviors:
+      - type: potion_effect
+        effect: "minecraft:speed"
+        duration: 30
+        amplifier: 1
+
+      - type: particle
+        particle: CLOUD
+        count: 20
+
+      - type: sound
+        sound: "minecraft:entity.breeze.idle"
+
+      - type: message
+        text: "&bThe wind empowers you!"

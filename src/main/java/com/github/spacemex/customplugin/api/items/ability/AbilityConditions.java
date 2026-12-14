@@ -1,44 +1,65 @@
 package com.github.spacemex.customplugin.api.items.ability;
 
-import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.Player;
+import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
+import com.github.spacemex.customplugin.api.items.condition.ItemCondition;
+import com.github.spacemex.customplugin.api.items.condition.ItemConditionRegistry;
+import com.github.spacemex.customplugin.api.items.condition.ItemConditions;
+import org.bukkit.NamespacedKey;
 
-public record AbilityConditions(double minimumMissingHealth, String permission, Boolean sneaking) {
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public record AbilityConditions(List<ItemCondition<?>> values) {
 
     public AbilityConditions {
-        if (!Double.isFinite(minimumMissingHealth) || minimumMissingHealth < 0.0 || minimumMissingHealth > 1024.0) {
-            throw new IllegalArgumentException("Invalid minimum missing health");
+        values = List.copyOf(values);
+
+        if (values.size() > 32) {
+            throw new IllegalArgumentException("An ability cannot contain more than 32 conditions");
         }
 
-        if (permission != null && (permission.length() > 255
-                || !permission.matches("[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*"))) {
-            throw new IllegalArgumentException("Invalid ability permission: " + permission);
+        Set<NamespacedKey> seen = new HashSet<>();
+
+        for (var condition : values) {
+            if (!seen.add(condition.type().id())) {
+                throw new IllegalArgumentException("Duplicate ability condition: " + condition.type().id());
+            }
         }
+    }
+
+    public AbilityConditions(double minimumMissingHealth, String permission, Boolean sneaking) {
+        this(legacyConditions(minimumMissingHealth, permission, sneaking));
+    }
+
+    private static List<ItemCondition<?>> legacyConditions(double minimumMissingHealth, String permission, Boolean sneaking) {
+        List<ItemCondition<?>> conditions = new ArrayList<>();
+
+        conditions.add(ItemCondition.of(ItemConditions.MINIMUM_MISSING_HEALTH, minimumMissingHealth));
+
+        if (permission != null) {
+            conditions.add(ItemCondition.of(ItemConditions.PERMISSION, permission));
+        }
+
+        if (sneaking != null) {
+            conditions.add(ItemCondition.of(ItemConditions.SNEAKING, sneaking));
+        }
+
+        return conditions;
     }
 
     public static AbilityConditions empty() {
-        return new AbilityConditions(0.0, null, null);
+        return new AbilityConditions(List.of());
     }
 
-    public boolean matches(Player player) {
-        if (permission != null && !player.hasPermission(permission)) {
-            return false;
-        }
+    public static AbilityConditions of(ItemCondition<?>... conditions) {
+        return new AbilityConditions(List.of(conditions));
+    }
 
-        if (sneaking != null && player.isSneaking() != sneaking) {
-            return false;
-        }
-
-        if (minimumMissingHealth > 0.0) {
-            var attribute = player.getAttribute(Attribute.MAX_HEALTH);
-
-            if (attribute == null) {
-                return false;
-            }
-
-            double missing = attribute.getValue() - player.getHealth();
-
-            if (missing < minimumMissingHealth) {
+    public boolean matches(ItemBehaviorContext context, ItemConditionRegistry registry) {
+        for (var condition : values) {
+            if (!registry.test(context, condition)) {
                 return false;
             }
         }

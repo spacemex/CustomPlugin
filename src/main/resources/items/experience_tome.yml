@@ -1,0 +1,40 @@
+id: "customplugin:experience_tome"
+enabled: true
+
+item:
+  material: BOOK
+  meta:
+    name: "&5&lTome of Knowledge"
+    lore:
+      - "&7Contains ancient knowledge."
+      - ""
+      - "&aGrants 250 experience points."
+      - "&eRight-click to read."
+    glint: true
+    max-stack-size: 16
+
+properties:
+  rarity: EPIC
+  category: CONSUMABLES
+  prevent-crafting: true
+  prevent-renaming: true
+
+abilities:
+  - id: learn
+    trigger: right_click
+    cooldown: 2
+    consume-item: 1
+
+    behaviors:
+      - type: give_experience
+        amount: 250
+
+      - type: sound
+        sound: "minecraft:entity.player.levelup"
+
+      - type: particle
+        particle: ENCHANT
+        count: 30
+
+      - type: message
+        text: "&5You absorbed the tome's knowledge."

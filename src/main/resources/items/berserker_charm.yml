@@ -1,0 +1,44 @@
+id: "customplugin:berserker_charm"
+enabled: true
+
+item:
+  material: BLAZE_POWDER
+  meta:
+    name: "&c&lBerserker Charm"
+    glint: true
+
+properties:
+  rarity: LEGENDARY
+  category: CHARMS
+  prevent-crafting: true
+
+abilities:
+  - id: rage
+    trigger: right_click
+    cooldown: 60
+    consume-item: 0
+
+    conditions:
+      minimum-player-level: 15
+      minimum-missing-health: 4.0
+      sneaking: true
+      world:
+        - world
+        - world_nether
+
+    behaviors:
+      - type: potion_effect
+        effect: "minecraft:strength"
+        duration: 15
+        amplifier: 1
+
+      - type: potion_effect
+        effect: "minecraft:speed"
+        duration: 15
+        amplifier: 0
+
+      - type: sound
+        sound: "minecraft:entity.ender_dragon.growl"
+
+      - type: message
+        text: "&c&lBerserker Rage Activated!"
