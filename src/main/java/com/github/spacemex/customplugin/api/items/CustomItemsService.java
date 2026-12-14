@@ -1,5 +1,6 @@
 package com.github.spacemex.customplugin.api.items;
 
+import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -46,6 +47,8 @@ public interface CustomItemsService {
      * definition.
      */
     Optional<CustomItem> identify(ItemStack stack);
+
+    ItemPropertyRegistry properties();
 
     default ItemStack createItem(NamespacedKey id) {
         return createItem(id, 1);

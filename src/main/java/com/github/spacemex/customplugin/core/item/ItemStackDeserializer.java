@@ -13,6 +13,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.math.BigDecimal;
 import java.util.*;
 
+@SuppressWarnings("all")
 public final class ItemStackDeserializer {
 
     private static final Set<String> ITEM_FIELDS = Set.of(
@@ -30,7 +31,9 @@ public final class ItemStackDeserializer {
             "item-model",
             "custom-model-data",
             "enchantments",
-            "flags"
+            "flags",
+            "max-stack-size",
+            "hide-tooltip"
     );
 
     private ItemStackDeserializer() {
@@ -56,6 +59,10 @@ public final class ItemStackDeserializer {
             }
 
             applyMeta(meta, requireMap(fields.get("meta"), "meta"));
+
+            if (meta.hasMaxStackSize() && meta.getMaxStackSize() > item.getMaxStackSize()) {
+                throw new IllegalArgumentException("Custom stack size cannot exceed the original material limit");
+            }
 
             if (!item.setItemMeta(meta)) {
                 throw new IllegalArgumentException("Unable to apply item metadata: " + material);
@@ -132,9 +139,22 @@ public final class ItemStackDeserializer {
         if (fields.containsKey("flags")) {
             for (String name : requireStrings(fields.get("flags"))) {
                 ItemFlag flag = ItemFlag.valueOf(name.toUpperCase(Locale.ROOT));
-
                 meta.addItemFlags(flag);
             }
+        }
+
+        if (fields.containsKey("max-stack-size")) {
+            int maximum = requireInteger(fields.get("max-stack-size"));
+
+            if (maximum < 1 || maximum > 99) {
+                throw new IllegalArgumentException("Maximum stack size must be between 1 and 99");
+            }
+
+            meta.setMaxStackSize(maximum);
+        }
+
+        if (fields.containsKey("hide-tooltip")) {
+            meta.setHideTooltip(requireBoolean(fields.get("hide-tooltip")));
         }
     }
 

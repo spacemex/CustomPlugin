@@ -121,8 +121,9 @@ public final class CustomItemCommand implements TabExecutor {
         }
 
         ItemStack stack = player.getInventory().getItemInMainHand();
-
         NamespacedKey id = items.getItemId(stack).orElse(null);
+
+        // TODO: Also Inspect Vanilla Items, For Upcoming Features
 
         if (id == null) {
             error(sender, "This is not an identified custom item.");
@@ -136,6 +137,22 @@ public final class CustomItemCommand implements TabExecutor {
         sender.sendMessage(ChatColor.GRAY + "Material: " + ChatColor.WHITE + stack.getType().name());
         sender.sendMessage(ChatColor.GRAY + "Amount: " + ChatColor.WHITE + stack.getAmount());
         sender.sendMessage(ChatColor.GRAY + "Resolved: " + (definition.isPresent() ? ChatColor.GREEN + "Yes" : ChatColor.RED + "No"));
+
+        definition.ifPresent(item -> {
+            sender.sendMessage(ChatColor.GRAY + "Rarity: " + ChatColor.WHITE + item.rarity());
+            sender.sendMessage(ChatColor.GRAY + "Category: " + ChatColor.WHITE + item.category());
+            sender.sendMessage(ChatColor.GRAY + "Stack Limit: " + ChatColor.WHITE + stack.getMaxStackSize());
+            sender.sendMessage(ChatColor.GOLD + "Properties:");
+
+            if (item.properties().isEmpty()) {
+                sender.sendMessage(ChatColor.GRAY + "  No explicit properties");
+                return;
+            }
+
+            for (var property : item.properties().values().values()) {
+                sender.sendMessage(ChatColor.GRAY + "  " + property.type().id() + ": " + ChatColor.WHITE + property.value());
+            }
+        });
     }
 
     private void sendHelp(CommandSender sender) {

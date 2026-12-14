@@ -8,6 +8,7 @@ import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
 import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
 import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
+import com.github.spacemex.customplugin.feature.items.property.BuiltinItemProperties;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
@@ -286,11 +287,17 @@ public final class CustomPlugin extends JavaPlugin {
 
     private void initializeItems() {
         customItemsService = new DefaultCustomItemsService();
+
+        BuiltinItemProperties.register(this, customItemsService.properties());
+
         yamlItemLoader = new YamlItemLoader(this, customItemsService);
         yamlItemLoader.loadAll();
 
+
         getServer().getPluginManager().registerEvents(customItemsService, this);
         getServer().getServicesManager().register(CustomItemsService.class, customItemsService, this, ServicePriority.Normal);
+
+        getLogger().info("Registered " + customItemsService.properties().getTypes().size() + " custom item property type(s).");
         getLogger().info("Custom Items service initialized with " + customItemsService.getItems().size() + " registered item(s).");
     }
 

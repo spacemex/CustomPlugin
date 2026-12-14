@@ -24,7 +24,7 @@ public final class YamlItemLoader {
     private final JavaPlugin plugin;
     private final DefaultCustomItemsService items;
 
-    private final YamlItemCompiler compiler = new YamlItemCompiler();
+    private final YamlItemCompiler compiler;
     private final Map<NamespacedKey, CustomItem> activeItems = new LinkedHashMap<>();
 
     private final Path directory;
@@ -34,6 +34,7 @@ public final class YamlItemLoader {
         this.plugin = Objects.requireNonNull(plugin);
         this.items = Objects.requireNonNull(items);
         this.directory = plugin.getDataFolder().toPath().resolve("items");
+        this.compiler = new YamlItemCompiler(items.properties());
     }
 
     public void loadAll() {

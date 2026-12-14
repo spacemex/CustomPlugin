@@ -2,6 +2,8 @@ package com.github.spacemex.customplugin.feature.items.runtime;
 
 import com.github.spacemex.customplugin.api.items.CustomItem;
 import com.github.spacemex.customplugin.api.items.CustomItemsService;
+import com.github.spacemex.customplugin.api.items.property.ItemPropertyRegistry;
+import com.github.spacemex.customplugin.feature.items.property.DefaultItemPropertyRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.event.EventHandler;
@@ -19,6 +21,7 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
 
     private static final NamespacedKey ITEM_ID = new NamespacedKey(PLUGIN_ID, "item_id");
     private final Map<NamespacedKey, RegisteredItem> items = new LinkedHashMap<>();
+    private final DefaultItemPropertyRegistry propertyRegistry = new DefaultItemPropertyRegistry();
 
     @Override
     public void registerItem(Plugin owner, CustomItem item) {
@@ -135,14 +138,23 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         return getItemId(stack).flatMap(this::getItem).filter(item -> item.material() == stack.getType());
     }
 
+    @Override
+    public ItemPropertyRegistry properties() {
+        return propertyRegistry;
+    }
+
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
+        Plugin owner = event.getPlugin();
+
         unregisterItems(event.getPlugin());
+        propertyRegistry.unregisterAll(owner);
     }
 
     public void shutdown() {
         requireMainThread();
         items.clear();
+        propertyRegistry.shutdown();
     }
 
     private void requireMainThread() {
@@ -167,6 +179,10 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
 
         if (meta.getPersistentDataContainer().getKeys().contains(ITEM_ID)) {
             throw new IllegalArgumentException("Custom item template already has an identifier");
+        }
+
+        for (var property : item.properties().values().values()) {
+            propertyRegistry.validate(property);
         }
     }
 

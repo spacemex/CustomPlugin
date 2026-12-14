@@ -1,16 +1,21 @@
 package com.github.spacemex.customplugin.api.items;
 
+import com.github.spacemex.customplugin.api.items.property.ItemProperties;
+import com.github.spacemex.customplugin.api.items.property.ItemPropertyType;
+import com.github.spacemex.customplugin.api.items.property.ItemPropertyTypes;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Objects;
+import java.util.Optional;
 
-public record CustomItem(NamespacedKey id, ItemStack template) {
+public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties) {
 
     public CustomItem {
         Objects.requireNonNull(id);
         Objects.requireNonNull(template);
+        Objects.requireNonNull(properties);
 
         if (id.toString().length() > 255) {
             throw new IllegalArgumentException("Custom item identifier exceeds 255 characters");
@@ -21,12 +26,19 @@ public record CustomItem(NamespacedKey id, ItemStack template) {
         }
 
         template = template.clone();
-
         template.setAmount(1);
+    }
+
+    public CustomItem(NamespacedKey id, ItemStack template) {
+        this(id, template, ItemProperties.empty());
     }
 
     public CustomItem(NamespacedKey id, Material material) {
         this(id, new ItemStack(material));
+    }
+
+    public CustomItem(NamespacedKey id, Material material, ItemProperties properties) {
+        this(id, new ItemStack(material), properties);
     }
 
     @Override
@@ -50,5 +62,21 @@ public record CustomItem(NamespacedKey id, ItemStack template) {
         }
 
         return id.getKey();
+    }
+
+    public <T> Optional<T> getProperty(ItemPropertyType<T> type) {
+        return properties.get(type);
+    }
+
+    public <T> T getProperty(ItemPropertyType<T> type, T fallback) {
+        return properties.getOrDefault(type, fallback);
+    }
+
+    public ItemPropertyTypes.Rarity rarity() {
+        return getProperty(ItemPropertyTypes.RARITY, ItemPropertyTypes.Rarity.COMMON);
+    }
+
+    public String category() {
+        return getProperty(ItemPropertyTypes.CATEGORY, "miscellaneous");
     }
 }
