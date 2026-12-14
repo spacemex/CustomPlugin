@@ -9,6 +9,8 @@ import org.bukkit.inventory.ItemStack;
 import java.math.BigDecimal;
 import java.util.List;
 
+import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
+
 public final class JobRewards {
 
     private JobRewards() {}
@@ -68,10 +70,10 @@ public final class JobRewards {
     }
 
     static {
-        MONEY = new JobRewardType<>(new NamespacedKey("customplugin", "money"), BigDecimal.class);
-        ITEMS = new JobRewardType<>(new NamespacedKey("customplugin", "items"), ItemRewardData.class);
-        COMMANDS = new JobRewardType<>(new NamespacedKey("customplugin", "commands"), TextRewardData.class);
-        MESSAGES = new JobRewardType<>(new NamespacedKey("customplugin", "messages"), TextRewardData.class);
-        PERMISSIONS = new JobRewardType<>(new NamespacedKey("customplugin", "permissions"), PermissionRewardData.class);
+        MONEY = new JobRewardType<>(new NamespacedKey(PLUGIN_ID, "money"), BigDecimal.class);
+        ITEMS = new JobRewardType<>(new NamespacedKey(PLUGIN_ID, "items"), ItemRewardData.class);
+        COMMANDS = new JobRewardType<>(new NamespacedKey(PLUGIN_ID, "commands"), TextRewardData.class);
+        MESSAGES = new JobRewardType<>(new NamespacedKey(PLUGIN_ID, "messages"), TextRewardData.class);
+        PERMISSIONS = new JobRewardType<>(new NamespacedKey(PLUGIN_ID, "permissions"), PermissionRewardData.class);
     }
 }

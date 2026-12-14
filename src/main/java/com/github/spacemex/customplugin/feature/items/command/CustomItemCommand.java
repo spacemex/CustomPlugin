@@ -1,6 +1,8 @@
 package com.github.spacemex.customplugin.feature.items.command;
 
 import com.github.spacemex.customplugin.api.items.CustomItemsService;
+import com.github.spacemex.customplugin.feature.items.definition.ItemReloadResult;
+import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
@@ -17,10 +19,13 @@ import java.util.Objects;
 public final class CustomItemCommand implements TabExecutor {
 
     private static final String PERMISSION = "customplugin.command.items";
-    private final CustomItemsService items;
 
-    public CustomItemCommand(CustomItemsService items) {
+    private final CustomItemsService items;
+    private final YamlItemLoader loader;
+
+    public CustomItemCommand(CustomItemsService items, YamlItemLoader loader) {
         this.items = Objects.requireNonNull(items);
+        this.loader = Objects.requireNonNull(loader);
     }
 
     @Override
@@ -39,6 +44,8 @@ public final class CustomItemCommand implements TabExecutor {
             case "list" -> handleList(sender);
             case "give" -> handleGive(sender, args);
             case "inspect" -> handleInspect(sender);
+            case "validate" -> handleReload(sender, args, false);
+            case "reload" -> handleReload(sender, args, true);
             default -> sendHelp(sender);
         }
 
@@ -136,6 +143,36 @@ public final class CustomItemCommand implements TabExecutor {
         sender.sendMessage("/customitems list");
         sender.sendMessage("/customitems give <player> <item> [amount]");
         sender.sendMessage("/customitems inspect");
+        sender.sendMessage("/customitems validate");
+        sender.sendMessage("/customitems reload");
+    }
+
+    private void handleReload(CommandSender sender, String[] args, boolean apply) {
+        if (args.length != 1) {
+            error(sender, "Usage: /customitems " + (apply ? "reload" : "validate"));
+            return;
+        }
+
+        ItemReloadResult result = apply ? loader.reload() : loader.validate();
+
+        if (!result.isSuccessful()) {
+            error(sender, "Item configuration " + (apply ? "reload" : "validation") + " failed.");
+
+            for (String message : result.errors()) {
+                error(sender, "- " + message);
+            }
+
+            sender.sendMessage(ChatColor.YELLOW + "Existing definitions remain unchanged.");
+
+            return;
+        }
+
+        if (result.applied()) {
+            sender.sendMessage(ChatColor.GREEN + "Custom items reloaded: " + result.previousCount() + " -> " + result.candidateCount());
+        } else {
+            sender.sendMessage(ChatColor.GREEN + "Validation successful. " + result.candidateCount() + " enabled item definition(s) are valid.");
+            sender.sendMessage(ChatColor.GRAY + "No changes were applied.");
+        }
     }
 
     private static void error(CommandSender sender, String message) {
@@ -159,7 +196,13 @@ public final class CustomItemCommand implements TabExecutor {
         }
 
         if (args.length == 1) {
-            return filter(List.of("list", "give", "inspect"), args[0]);
+            return filter(List.of(
+                    "list",
+                    "give",
+                    "inspect",
+                    "validate",
+                    "reload"
+            ), args[0]);
         }
 
         if (args[0].equalsIgnoreCase("give")) {

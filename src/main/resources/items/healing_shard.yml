@@ -1,0 +1,11 @@
+id: "customplugin:healing_shard"
+enabled: true
+
+item:
+  material: AMETHYST_SHARD
+  meta:
+    name: "&d&lHealing Crystal"
+    lore:
+      - "&7A crystal filled with energy."
+      - "&dAbility: Coming Soon"
+    glint: true

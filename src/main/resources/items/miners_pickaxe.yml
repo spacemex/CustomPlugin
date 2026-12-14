@@ -1,0 +1,16 @@
+id: "customplugin:miners_pickaxe"
+enabled: true
+
+item:
+  material: DIAMOND_PICKAXE
+  meta:
+    name: "&b&lMiner's Pickaxe"
+    lore:
+      - "&7A specialized mining tool."
+      - "&6Rare Equipment"
+
+    unbreakable: true
+
+    enchantments:
+      "minecraft:efficiency": 5
+      "minecraft:fortune": 3

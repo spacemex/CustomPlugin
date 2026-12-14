@@ -23,20 +23,10 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
     @Override
     public void registerItem(Plugin owner, CustomItem item) {
         requireMainThread();
-
-        Objects.requireNonNull(owner);
-        Objects.requireNonNull(item);
-
-        if (!owner.isEnabled()) {
-            throw new IllegalStateException("Item provider is disabled: " + owner.getName());
-        }
+        validateRegistration(owner, item);
 
         if (items.containsKey(item.id())) {
             throw new IllegalArgumentException("Custom item already registered: " + item.id());
-        }
-
-        if (getItemId(item.template()).isPresent()) {
-            throw new IllegalArgumentException("Custom item template already has an identifier");
         }
 
         items.put(item.id(), new RegisteredItem(owner, item));
@@ -120,6 +110,10 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
             return Optional.empty();
         }
 
+        if (!meta.getPersistentDataContainer().has(ITEM_ID, PersistentDataType.STRING)) {
+            return Optional.empty();
+        }
+
         String value = meta.getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
 
         if (value == null || value.length() > 255 || !value.contains(":")) {
@@ -155,6 +149,68 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         if (!Bukkit.isPrimaryThread()) {
             throw new IllegalStateException("Custom items must be managed on the server thread");
         }
+    }
+
+    private void validateRegistration(Plugin owner, CustomItem item) {
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(item);
+
+        if (!owner.isEnabled()) {
+            throw new IllegalStateException("Item provider is disabled: " + owner.getName());
+        }
+
+        var meta = item.template().getItemMeta();
+
+        if (meta == null) {
+            throw new IllegalArgumentException("Custom item does not support metadata: " + item.id());
+        }
+
+        if (meta.getPersistentDataContainer().getKeys().contains(ITEM_ID)) {
+            throw new IllegalArgumentException("Custom item template already has an identifier");
+        }
+    }
+
+    public void updateYamlItems(Plugin owner, Map<NamespacedKey, CustomItem> previousItems, Collection<CustomItem> replacements,
+                                boolean apply) {
+        requireMainThread();
+
+        Objects.requireNonNull(owner);
+        Objects.requireNonNull(previousItems);
+        Objects.requireNonNull(replacements);
+
+        if (!owner.isEnabled()) {
+            throw new IllegalStateException("Item provider is disabled");
+        }
+
+        Map<NamespacedKey, RegisteredItem> staged = new LinkedHashMap<>(items);
+
+        for (var entry : previousItems.entrySet()) {
+            NamespacedKey id = entry.getKey();
+            RegisteredItem registered = staged.get(id);
+
+            if (registered == null || registered.owner() != owner || registered.item() != entry.getValue()) {
+                throw new IllegalStateException("Item registration changed unexpectedly: " + id);
+            }
+
+            staged.remove(id);
+        }
+
+        for (CustomItem item : replacements) {
+            validateRegistration(owner, item);
+
+            RegisteredItem existing = staged.putIfAbsent(item.id(), new RegisteredItem(owner, item));
+
+            if (existing != null) {
+                throw new IllegalArgumentException("Custom item identifier already registered: " + item.id());
+            }
+        }
+
+        if (!apply) {
+            return;
+        }
+
+        items.clear();
+        items.putAll(staged);
     }
 
     private record RegisteredItem(Plugin owner, CustomItem item) {

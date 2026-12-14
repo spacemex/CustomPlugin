@@ -1,14 +1,13 @@
 package com.github.spacemex.customplugin;
 
-import com.github.spacemex.customplugin.api.items.CustomItem;
 import com.github.spacemex.customplugin.api.items.CustomItemsService;
 import com.github.spacemex.customplugin.api.jobs.JobsService;
 import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
-import com.github.spacemex.customplugin.core.item.ItemStackDeserializer;
 import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
+import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import com.github.spacemex.customplugin.feature.jobs.command.JobCommand;
 import com.github.spacemex.customplugin.feature.jobs.condition.BuiltinJobConditions;
@@ -28,20 +27,17 @@ import com.github.spacemex.customplugin.integration.vault.ChatHook;
 import com.github.spacemex.customplugin.integration.vault.EconomyHook;
 import com.github.spacemex.customplugin.integration.vault.PermissionHook;
 import com.github.spacemex.customplugin.integration.vault.VaultIntegration;
-import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.sql.SQLException;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 
 public final class CustomPlugin extends JavaPlugin {
 
-    public static String PLUGIN_ID = "customplugin";
+    public static final String PLUGIN_ID = "customplugin";
 
     private VaultIntegration vault;
     private PapiIntegration papi;
@@ -62,6 +58,7 @@ public final class CustomPlugin extends JavaPlugin {
     private GuiManager guiManager;
 
     private YamlJobLoader yamlJobLoader;
+    private YamlItemLoader yamlItemLoader;
 
     @Override
     public void onEnable() {
@@ -130,8 +127,8 @@ public final class CustomPlugin extends JavaPlugin {
 
         placedBlockTracker = new PlacedBlockTracker(this);
         mobSpawnTracker = new MobSpawnTracker(this,
-                getConfig().getStringList("anti-cheese.mobs.blocked-spawn-reasons"),
-                getConfig().getBoolean("anti-cheese.mobs.allow-unknown", true)
+                getConfig().getStringList("anti-exploit.mobs.blocked-spawn-reasons"),
+                getConfig().getBoolean("anti-exploit.mobs.allow-unknown", true)
         );
 
         jobsService = new DefaultJobsService(this, defaultLimit, repository);
@@ -237,11 +234,12 @@ public final class CustomPlugin extends JavaPlugin {
 
         customItemsService.shutdown();
         customItemsService = null;
+        yamlItemLoader = null;
     }
 
     private void registerCommands() {
         JobCommand jobCommands = new JobCommand(jobsService, guiManager, getLogger(), yamlJobLoader);
-        CustomItemCommand itemCommands = new CustomItemCommand(customItemsService);
+        CustomItemCommand itemCommands = new CustomItemCommand(customItemsService, yamlItemLoader);
         var command = Objects.requireNonNull(getCommand("jobs"));
         var itemsCommand = Objects.requireNonNull(getCommand("customitems"));
 
@@ -288,10 +286,12 @@ public final class CustomPlugin extends JavaPlugin {
 
     private void initializeItems() {
         customItemsService = new DefaultCustomItemsService();
-        registerDebugItem();
+        yamlItemLoader = new YamlItemLoader(this, customItemsService);
+        yamlItemLoader.loadAll();
+
         getServer().getPluginManager().registerEvents(customItemsService, this);
         getServer().getServicesManager().register(CustomItemsService.class, customItemsService, this, ServicePriority.Normal);
-        getLogger().info("Custom Items service initialized.");
+        getLogger().info("Custom Items service initialized with " + customItemsService.getItems().size() + " registered item(s).");
     }
 
     public GuiManager getGuiManager() {
@@ -314,54 +314,4 @@ public final class CustomPlugin extends JavaPlugin {
         return customItemsService;
     }
 
-    // debug
-
-    private void registerDebugItem() {
-        var miningToken = ItemStackDeserializer.deserialize(Map.of(
-                        "material", "GOLD_NUGGET",
-                        "meta", Map.of(
-                                "name", "&6&lMining Token",
-                                "lore", List.of(
-                                        "&7A custom mining currency.",
-                                        "&eEarned through mining."
-                                ),
-                                "glint", true
-                        )
-                )
-        );
-
-        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "mining_token"), miningToken));
-
-        var minersPickaxe = ItemStackDeserializer.deserialize(Map.of(
-                "material", "DIAMOND_PICKAXE",
-                "meta", Map.of(
-                        "name", "&b&lMiner's Pickaxe",
-                        "lore", List.of(
-                                "&7A specialized mining tool.",
-                                "&6Rare Equipment"
-                        ),
-                        "unbreakable", true,
-                        "enchantments", Map.of(
-                                "minecraft:efficiency", 5,
-                                "minecraft:fortune", 3
-                        )
-                )
-        ));
-
-        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "miners_pickaxe"), minersPickaxe));
-
-        var healingCrystal = ItemStackDeserializer.deserialize(Map.of(
-                "material", "AMETHYST_SHARD",
-                "meta", Map.of(
-                        "name", "&d&lHealing Crystal",
-                        "lore", List.of(
-                                "&7A crystal filled with energy.",
-                                "&dAbility: Coming Soon"
-                        ),
-                        "glint", true
-                )
-        ));
-
-        customItemsService.registerItem(this, new CustomItem(new NamespacedKey(this, "healing_shard"), healingCrystal));
-    }
 }

@@ -29,6 +29,8 @@ import org.bukkit.inventory.ItemStack;
 import java.math.BigDecimal;
 import java.util.*;
 
+import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
+
 public final class BuiltinJobConditions {
 
     private final PlacedBlockTracker placedBlocks;
@@ -370,7 +372,7 @@ public final class BuiltinJobConditions {
     }
 
     private static <E extends Event> JobConditionType<E> type(String path, Class<E> eventType) {
-        return new JobConditionType<>(new NamespacedKey("customplugin", path), eventType);
+        return new JobConditionType<>(new NamespacedKey(PLUGIN_ID, path), eventType);
     }
 
     private static boolean requireBoolean(Object value) {

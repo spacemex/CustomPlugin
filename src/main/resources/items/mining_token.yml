@@ -1,0 +1,11 @@
+id: "customplugin:mining_token"
+enabled: true
+
+item:
+  material: GOLD_NUGGET
+  meta:
+    name: "&6&lMining Token"
+    lore:
+      - "&7A custom mining currency."
+      - "&eEarned through mining."
+    glint: true

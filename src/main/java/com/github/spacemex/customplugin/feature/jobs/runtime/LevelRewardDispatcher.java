@@ -11,9 +11,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Level;
 
+import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
+
 final class LevelRewardDispatcher {
 
-    private static final NamespacedKey ACTION_ID = new NamespacedKey("customplugin", "level_milestone");
+    private static final NamespacedKey ACTION_ID = new NamespacedKey(PLUGIN_ID, "level_milestone");
 
     private final Plugin plugin;
     private final DefaultJobRewardRegistry rewards;

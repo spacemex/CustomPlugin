@@ -118,7 +118,7 @@ jobs:
 # Anti-Exploit Protection
 # ==========================================================
 
-anti-cheese:
+anti-exploit:
 
   mobs:
 
@@ -136,6 +136,18 @@ anti-cheese:
       - COMMAND
       - SLIME_SPLIT
       - NETHER_PORTAL
+
+# ==========================================================
+# Custom Items
+# ==========================================================
+
+items:
+
+  # Install bundled item definitions on the first startup
+  # if the items directory contains no YAML definitions.
+  #
+  # Existing definitions will never be overwritten.
+  install-defaults: true
 
 # ==========================================================
 # Database

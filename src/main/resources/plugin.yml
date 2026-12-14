@@ -23,7 +23,7 @@ commands:
 
   customitems:
     description: Manage registered custom items.
-    usage: /customitems <list|give|inspect>
+    usage: /customitems [list|give|inspect|validate|reload]
     permission: customplugin.command.items
     aliases: [ citems, ci ]
 

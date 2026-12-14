@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Level;
 
+import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
+
 public final class YamlJobLoader {
 
     private static final List<String> DEFAULT_JOBS = List.of(
@@ -116,7 +118,7 @@ public final class YamlJobLoader {
         int installed = 0;
 
         for (String name : DEFAULT_JOBS) {
-            NamespacedKey id = new NamespacedKey("customplugin", name);
+            NamespacedKey id = new NamespacedKey(PLUGIN_ID, name);
 
             if (existing.containsKey(id)) {
                 continue;

@@ -127,8 +127,8 @@ Base and table values must be positive whole numbers; the table length must equa
 | `jobs.rewards.economy.level-up-bonus` | 5.0 | Per-level bonus in action pipeline |
 | `jobs.rewards.permission-bonuses` | VIP/Premium/Elite entries | Highest matching multiplier independently for XP and money |
 | `jobs.rewards.overrides` | [] | Ordered job/action overrides |
-| `anti-cheese.mobs.allow-unknown` | true | Permit untracked mob spawn reasons |
-| `anti-cheese.mobs.blocked-spawn-reasons` | See below | Reasons rejected by eligibility conditions |
+| `anti-exploit.mobs.allow-unknown` | true | Permit untracked mob spawn reasons |
+| `anti-exploit.mobs.blocked-spawn-reasons` | See below | Reasons rejected by eligibility conditions |
 | `database.type` | SQLITE | SQLITE, MYSQL or MARIADB |
 | `database.mysql.url` | server-specific | JDBC URL |
 | `database.mysql.username` / `password` | server-specific | Credentials |
