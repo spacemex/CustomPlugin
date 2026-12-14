@@ -9,3 +9,9 @@ item:
       - "&7A custom mining currency."
       - "&eEarned through mining."
     glint: true
+
+properties:
+  rarity: UNCOMMON
+  category: CURRENCY
+  prevent-crafting: true
+  prevent-renaming: true

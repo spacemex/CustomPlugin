@@ -9,3 +9,9 @@ item:
       - "&7A crystal filled with energy."
       - "&dAbility: Coming Soon"
     glint: true
+    max-stack-size: 16
+
+properties:
+  rarity: EPIC
+  category: CONSUMABLES
+  prevent-crafting: true

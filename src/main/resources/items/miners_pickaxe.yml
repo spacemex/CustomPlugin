@@ -14,3 +14,13 @@ item:
     enchantments:
       "minecraft:efficiency": 5
       "minecraft:fortune": 3
+
+properties:
+  rarity: RARE
+  category: TOOLS
+
+  usage-permission: customplugin.items.use.miners_pickaxe
+
+  prevent-dropping: true
+  prevent-crafting: true
+  prevent-renaming: true
