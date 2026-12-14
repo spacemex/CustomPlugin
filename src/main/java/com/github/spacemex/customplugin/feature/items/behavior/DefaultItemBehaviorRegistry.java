@@ -150,6 +150,10 @@ public final class DefaultItemBehaviorRegistry implements ItemBehaviorRegistry {
                 throw new IllegalArgumentException("Behavior type mismatch: " + type.id());
             }
 
+            if (behavior.type().requiresAbility() && !context.isAbility()) {
+                return;
+            }
+
             handler.accept(context, type.valueType().cast(behavior.value()));
         }
     }

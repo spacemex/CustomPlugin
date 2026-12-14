@@ -3,6 +3,7 @@ package com.github.spacemex.customplugin.feature.items.listener;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
 import com.github.spacemex.customplugin.api.items.behavior.ItemTrigger;
 import com.github.spacemex.customplugin.api.items.event.CustomItemTriggerEvent;
+import com.github.spacemex.customplugin.feature.items.ability.ItemAbilityDispatcher;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -19,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -33,12 +35,15 @@ public final class ItemBehaviorListener implements Listener {
 
     private final Plugin plugin;
     private final DefaultCustomItemsService items;
+    private final ItemAbilityDispatcher abilityDispatcher;
 
     private final Set<UUID> executing = new HashSet<>();
 
     public ItemBehaviorListener(Plugin plugin, DefaultCustomItemsService items) {
         this.plugin = Objects.requireNonNull(plugin);
         this.items = Objects.requireNonNull(items);
+
+        this.abilityDispatcher = new ItemAbilityDispatcher(plugin, items);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -81,7 +86,6 @@ public final class ItemBehaviorListener implements Listener {
         dispatch(event.getPlayer(), event.getItemInHand(), ItemTrigger.BLOCK_PLACE, event, event.getHand());
     }
 
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)) {
@@ -99,7 +103,6 @@ public final class ItemBehaviorListener implements Listener {
         dispatch(player, player.getInventory().getItemInMainHand(), ItemTrigger.ENTITY_DAMAGE, event, EquipmentSlot.HAND);
     }
 
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
         dispatch(event.getPlayer(), event.getItem(), ItemTrigger.CONSUME, event, event.getHand());
@@ -108,6 +111,16 @@ public final class ItemBehaviorListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
         dispatch(event.getPlayer(), event.getItemDrop().getItemStack(), ItemTrigger.ITEM_DROP, event, null);
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        abilityDispatcher.cancelPending(event.getPlayer().getUniqueId());
+    }
+
+    public void shutdown() {
+        abilityDispatcher.shutdown();
+        executing.clear();
     }
 
     private void dispatch(Player player, ItemStack stack, ItemTrigger trigger, Event sourceEvent, EquipmentSlot hand) {
@@ -127,7 +140,9 @@ public final class ItemBehaviorListener implements Listener {
 
         var matching = definition.behaviors().stream().filter(behavior -> behavior.trigger() == trigger).toList();
 
-        if (matching.isEmpty()) {
+        boolean hasMatchingAbility = definition.abilities().stream().anyMatch(ability -> ability.trigger() == trigger);
+
+        if (matching.isEmpty() && !hasMatchingAbility) {
             return;
         }
 
@@ -145,6 +160,10 @@ public final class ItemBehaviorListener implements Listener {
 
             if (event.isCancelled()) {
                 return;
+            }
+
+            if (hasMatchingAbility) {
+                abilityDispatcher.queue(context);
             }
 
             for (var behavior : matching) {

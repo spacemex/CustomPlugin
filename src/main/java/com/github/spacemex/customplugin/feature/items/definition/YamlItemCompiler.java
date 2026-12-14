@@ -1,6 +1,8 @@
 package com.github.spacemex.customplugin.feature.items.definition;
 
 import com.github.spacemex.customplugin.api.items.CustomItem;
+import com.github.spacemex.customplugin.api.items.ability.AbilityConditions;
+import com.github.spacemex.customplugin.api.items.ability.ItemAbility;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorRegistry;
 import com.github.spacemex.customplugin.api.items.behavior.ItemTrigger;
@@ -12,6 +14,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 import static com.github.spacemex.customplugin.CustomPlugin.PLUGIN_ID;
@@ -23,7 +26,8 @@ public final class YamlItemCompiler {
             "enabled",
             "item",
             "properties",
-            "behaviors"
+            "behaviors",
+            "abilities"
     );
 
     private final ItemPropertyRegistry properties;
@@ -46,7 +50,7 @@ public final class YamlItemCompiler {
 
         ItemProperties compiledProperties = compileProperties(config);
 
-        return new CustomItem(id, template, compiledProperties, compileBehaviors(config));
+        return new CustomItem(id, template, compiledProperties, compileBehaviors(config), compileAbilities(config));
     }
 
     public static NamespacedKey readId(ConfigurationSection config) {
@@ -142,51 +146,48 @@ public final class YamlItemCompiler {
             return List.of();
         }
 
-        Object raw = config.get("behaviors");
+        return compileBehaviorList(config.get("behaviors"), null, 32);
+    }
 
+    private List<ItemBehavior<?>> compileBehaviorList(Object raw, ItemTrigger inheritedTrigger, int maximum) {
         if (!(raw instanceof List<?> entries)) {
             throw new IllegalArgumentException("Expected a list of item behaviors");
         }
 
-        if (entries.size() > 32) {
-            throw new IllegalArgumentException("An item cannot contain more than 32 behaviors");
+        if (entries.size() > maximum) {
+            throw new IllegalArgumentException("Too many item behaviors");
         }
 
         List<ItemBehavior<?>> compiled = new ArrayList<>();
 
         for (int i = 0; i < entries.size(); i++) {
             try {
-                if (!(entries.get(i) instanceof Map<?, ?> entry)) {
-                    throw new IllegalArgumentException("Expected a behavior mapping");
+                Map<?, ?> entry = requireMap(entries.get(i), "behavior");
+                String typeName = requireText(entry.get("type"), "type");
+
+                if (!typeName.contains(":")) {
+                    typeName = PLUGIN_ID + ":" + typeName;
                 }
 
-                if (!(entry.get("type") instanceof String typeName) || typeName.isBlank()) {
-                    throw new IllegalArgumentException("Missing behavior type");
-                }
-
-                String normalized = typeName.strip();
-
-                if (!normalized.contains(":")) {
-                    normalized = PLUGIN_ID + ":" + normalized;
-                }
-
-                NamespacedKey typeId = NamespacedKey.fromString(normalized);
+                NamespacedKey typeId = NamespacedKey.fromString(typeName);
 
                 if (typeId == null) {
-                    throw new IllegalArgumentException("Invalid behavior identifier: " + normalized);
+                    throw new IllegalArgumentException("Invalid behavior identifier: " + typeName);
                 }
 
-                if (!(entry.get("trigger") instanceof String triggerName) || triggerName.isBlank()) {
-                    throw new IllegalArgumentException("Missing behavior trigger");
-                }
+                ItemTrigger trigger = inheritedTrigger;
 
-                ItemTrigger trigger = ItemTrigger.valueOf(triggerName.strip().toUpperCase(Locale.ROOT));
+                if (inheritedTrigger == null) {
+                    trigger = parseTrigger(entry.get("trigger"));
+                } else if (entry.containsKey("trigger")) {
+                    throw new IllegalArgumentException("Grouped behaviors inherit their ability's trigger");
+                }
 
                 Map<String, Object> parameters = new LinkedHashMap<>();
 
                 for (var field : entry.entrySet()) {
                     if (!(field.getKey() instanceof String key)) {
-                        throw new IllegalArgumentException("Expected a behavior property name");
+                        throw new IllegalArgumentException("Expected a behavior parameter name");
                     }
 
                     if (key.equals("type") || key.equals("trigger")) {
@@ -204,5 +205,108 @@ public final class YamlItemCompiler {
         }
 
         return List.copyOf(compiled);
+    }
+
+    private List<ItemAbility> compileAbilities(ConfigurationSection config) {
+        if (!config.contains("abilities")) {
+            return List.of();
+        }
+
+        Object raw = config.get("abilities");
+
+        if (!(raw instanceof List<?> entries)) {
+            throw new IllegalArgumentException("Expected a list of item abilities");
+        }
+
+        if (entries.size() > 32) {
+            throw new IllegalArgumentException("An item cannot contain more than 32 abilities");
+        }
+
+        List<ItemAbility> compiled = new ArrayList<>();
+
+        for (int i = 0; i < entries.size(); i++) {
+            try {
+                Map<?, ?> entry = requireMap(entries.get(i), "ability");
+
+                validateMapFields(entry, Set.of("id", "trigger", "cooldown", "consume-item", "conditions", "behaviors"));
+
+                String id = requireText(entry.get("id"), "id");
+                ItemTrigger trigger = parseTrigger(entry.get("trigger"));
+
+                int cooldown = entry.containsKey("cooldown") ? requireInteger(entry.get("cooldown")) : 0;
+                int consumeItem = entry.containsKey("consume-item") ? requireInteger(entry.get("consume-item")) : 0;
+
+                AbilityConditions conditions = entry.containsKey("conditions") ? compileAbilityConditions(entry.get("conditions")) : AbilityConditions.empty();
+
+                List<ItemBehavior<?>> effects = compileBehaviorList(entry.get("behaviors"), trigger, 16);
+
+                compiled.add(new ItemAbility(id, trigger, cooldown, consumeItem, conditions, effects));
+
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Invalid abilities[" + i + "]: " + e.getMessage(), e);
+            }
+        }
+
+        return List.copyOf(compiled);
+    }
+
+    private AbilityConditions compileAbilityConditions(Object raw) {
+        Map<?, ?> entry = requireMap(raw, "ability conditions");
+
+        validateMapFields(entry, Set.of("minimum-missing-health", "permission", "sneaking"));
+
+        double minimumMissingHealth = entry.containsKey("minimum-missing-health") ? requireDecimal(entry.get("minimum-missing-health")).doubleValue() : 0.0;
+        String permission = entry.containsKey("permission") ? requireText(entry.get("permission"), "permission") : null;
+        Boolean sneaking = null;
+
+        if (entry.containsKey("sneaking")) {
+            if (!(entry.get("sneaking") instanceof Boolean value)) {
+                throw new IllegalArgumentException("Sneaking condition must be a boolean");
+            }
+
+            sneaking = value;
+        }
+
+        return new AbilityConditions(minimumMissingHealth, permission, sneaking);
+    }
+
+    private static Map<?, ?> requireMap(Object value, String field) {
+        if (!(value instanceof Map<?, ?> map)) {
+            throw new IllegalArgumentException("Expected a mapping for " + field);
+        }
+
+        return map;
+    }
+
+    private static String requireText(Object value, String field) {
+        if (!(value instanceof String text) || text.isBlank()) {
+            throw new IllegalArgumentException("Expected a non-empty string for " + field);
+        }
+
+        return text.strip();
+    }
+
+    private static ItemTrigger parseTrigger(Object value) {
+        return ItemTrigger.valueOf(requireText(value, "trigger").toUpperCase(Locale.ROOT));
+    }
+
+    private static BigDecimal requireDecimal(Object value) {
+        if (!(value instanceof Number) && !(value instanceof String)) {
+            throw new IllegalArgumentException("Expected a numeric value: " + value);
+        }
+
+        return new BigDecimal(value.toString());
+    }
+
+    private static int requireInteger(Object value) {
+        return requireDecimal(value).intValueExact();
+    }
+
+    private static void validateMapFields(Map<?, ?> map, Set<String> allowed) {
+        for (Object key : map.keySet()) {
+            if (!(key instanceof String field) || !allowed.contains(field)) {
+                throw new IllegalArgumentException("Unknown configuration field: " + key);
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.spacemex.customplugin.api.items;
 
+import com.github.spacemex.customplugin.api.items.ability.ItemAbility;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehavior;
 import com.github.spacemex.customplugin.api.items.property.ItemProperties;
 import com.github.spacemex.customplugin.api.items.property.ItemPropertyType;
@@ -8,12 +9,10 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties,
-                         List<ItemBehavior<?>> behaviors) {
+                         List<ItemBehavior<?>> behaviors, List<ItemAbility> abilities) {
 
     public CustomItem {
         Objects.requireNonNull(id);
@@ -36,6 +35,30 @@ public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties pr
         if (behaviors.size() > 32) {
             throw new IllegalArgumentException("An item cannot contain more than 32 behaviors");
         }
+
+        abilities = List.copyOf(abilities);
+
+        if (abilities.size() > 32) {
+            throw new IllegalArgumentException("An item cannot contain more than 32 abilities");
+        }
+
+        Set<String> abilityIds = new HashSet<>();
+
+        for (ItemAbility ability : abilities) {
+            if (!abilityIds.add(ability.id())) {
+                throw new IllegalArgumentException("Duplicate ability identifier: " + ability.id());
+            }
+
+            if (ability.consumeItem() > template.getMaxStackSize()) {
+                throw new IllegalArgumentException("Ability cost exceeds the item's maximum stack size");
+            }
+        }
+
+        for (var behavior : behaviors) {
+            if (behavior.type().requiresAbility()) {
+                throw new IllegalArgumentException("Behavior " + behavior.type().id() + " must be configured inside an ability");
+            }
+        }
     }
 
     public CustomItem(NamespacedKey id, ItemStack template) {
@@ -56,6 +79,14 @@ public record CustomItem(NamespacedKey id, ItemStack template, ItemProperties pr
 
     public CustomItem(NamespacedKey id, Material material, ItemProperties properties, List<ItemBehavior<?>> behaviors) {
         this(id, new ItemStack(material), properties, behaviors);
+    }
+
+    public CustomItem(NamespacedKey id, ItemStack template, ItemProperties properties, List<ItemBehavior<?>> behaviors) {
+        this(id, template, properties, behaviors, List.of());
+    }
+
+    public CustomItem(NamespacedKey id, Material material, ItemProperties properties, List<ItemBehavior<?>> behaviors, List<ItemAbility> abilities) {
+        this(id, new ItemStack(material), properties, behaviors, abilities);
     }
 
     @Override

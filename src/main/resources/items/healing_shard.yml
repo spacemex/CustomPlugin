@@ -6,9 +6,12 @@ item:
   meta:
     name: "&d&lHealing Crystal"
     lore:
-      - "&7A crystal filled with energy."
+      - "&7A crystal filled with restorative energy."
       - ""
-      - "&eRight-click to activate."
+      - "&cRestores 3 hearts"
+      - "&eCooldown: 10 seconds"
+      - ""
+      - "&aRight-click to activate"
     glint: true
     max-stack-size: 16
 
@@ -17,11 +20,35 @@ properties:
   category: CONSUMABLES
   prevent-crafting: true
 
-behaviors:
-  - type: message
+abilities:
+  - id: greater_healing
     trigger: right_click
-    text: "&dThe crystal pulses with magical energy."
+    cooldown: 30
+    consume-item: 2
 
-  - type: message
-    trigger: left_click
-    text: "&7You examine the crystal."
+    conditions:
+      sneaking: true
+      minimum-missing-health: 8.0
+
+    behaviors:
+      - type: heal
+        amount: 12.0
+
+      - type: message
+        text: "&6Greater Healing activated!"
+
+  - id: minor_healing
+    trigger: right_click
+    cooldown: 10
+    consume-item: 1
+
+    conditions:
+      sneaking: false
+      minimum-missing-health: 2.0
+
+    behaviors:
+      - type: heal
+        amount: 4.0
+
+      - type: message
+        text: "&aMinor Healing activated!"

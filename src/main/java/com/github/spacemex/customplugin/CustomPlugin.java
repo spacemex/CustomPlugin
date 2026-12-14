@@ -6,6 +6,7 @@ import com.github.spacemex.customplugin.api.jobs.registration.JobRegistrar;
 import com.github.spacemex.customplugin.api.jobs.reward.JobRewards;
 import com.github.spacemex.customplugin.core.database.DatabaseService;
 import com.github.spacemex.customplugin.core.gui.GuiManager;
+import com.github.spacemex.customplugin.feature.items.behavior.BuiltinAbilityBehaviors;
 import com.github.spacemex.customplugin.feature.items.behavior.BuiltinItemBehaviors;
 import com.github.spacemex.customplugin.feature.items.command.CustomItemCommand;
 import com.github.spacemex.customplugin.feature.items.definition.YamlItemLoader;
@@ -238,6 +239,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         if (itemBehaviorListener != null) {
             org.bukkit.event.HandlerList.unregisterAll(itemBehaviorListener);
+            itemBehaviorListener.shutdown();
             itemBehaviorListener = null;
         }
 
@@ -302,11 +304,11 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void initializeItems() {
-
         customItemsService = new DefaultCustomItemsService();
 
         BuiltinItemProperties.register(this, customItemsService.properties());
         BuiltinItemBehaviors.register(this, papi, customItemsService.behaviors());
+        BuiltinAbilityBehaviors.register(this, customItemsService.behaviors());
 
         yamlItemLoader = new YamlItemLoader(this, customItemsService);
         yamlItemLoader.loadAll();

@@ -10,7 +10,7 @@ import java.util.Objects;
 
 public record ItemBehaviorContext(Player player, CustomItem item, ItemStack stack, ItemTrigger trigger,
                                   Event sourceEvent,
-                                  EquipmentSlot hand) {
+                                  EquipmentSlot hand, String abilityId) {
 
     public ItemBehaviorContext {
         Objects.requireNonNull(player);
@@ -20,6 +20,18 @@ public record ItemBehaviorContext(Player player, CustomItem item, ItemStack stac
         Objects.requireNonNull(sourceEvent);
 
         stack = stack.clone();
+    }
+
+    public ItemBehaviorContext(Player player, CustomItem item, ItemStack stack, ItemTrigger trigger, Event sourceEvent, EquipmentSlot hand) {
+        this(player, item, stack, trigger, sourceEvent, hand, null);
+    }
+
+    public boolean isAbility() {
+        return abilityId != null;
+    }
+
+    public ItemBehaviorContext withAbility(String abilityId) {
+        return new ItemBehaviorContext(player, item, stack, trigger, sourceEvent, hand, Objects.requireNonNull(abilityId));
     }
 
     @Override

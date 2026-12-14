@@ -203,6 +203,12 @@ public final class DefaultCustomItemsService implements CustomItemsService, List
         for (var behavior : item.behaviors()) {
             behaviorRegistry.validate(behavior);
         }
+
+        for (var ability : item.abilities()) {
+            for (var behavior : ability.behaviors()) {
+                behaviorRegistry.validate(behavior);
+            }
+        }
     }
 
     public void executeBehavior(ItemBehaviorContext context, ItemBehavior<?> behavior) {

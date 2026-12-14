@@ -1,0 +1,43 @@
+id: "customplugin:healing_staff"
+enabled: true
+
+item:
+  material: BLAZE_ROD
+  meta:
+    name: "&6&lStaff of Restoration"
+    lore:
+      - "&7An ancient restorative artifact."
+      - ""
+      - "&cRestores 4 hearts"
+      - "&eCooldown: 30 seconds"
+    glint: true
+    max-stack-size: 1
+
+properties:
+  rarity: LEGENDARY
+  category: WEAPONS
+  prevent-crafting: true
+  prevent-renaming: true
+
+abilities:
+  - id: restoration
+    trigger: right_click
+    cooldown: 30
+    consume-item: 0
+
+    conditions:
+      minimum-missing-health: 0.0
+
+    behaviors:
+      - type: heal
+        amount: 8.0
+
+      - type: particle
+        particle: HEART
+        count: 20
+
+      - type: sound
+        sound: "minecraft:entity.experience_orb.pickup"
+
+      - type: message
+        text: "&6The staff restores your vitality."
