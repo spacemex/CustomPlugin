@@ -60,6 +60,7 @@ public final class CustomPlugin extends JavaPlugin {
     private BukkitTask profilePollingTask;
     private BukkitTask profileAutosaveTask;
     private BukkitTask biomeTrackingTask;
+    private BukkitTask itemEquipmentTask;
 
     private GuiManager guiManager;
 
@@ -233,6 +234,11 @@ public final class CustomPlugin extends JavaPlugin {
     }
 
     private void shutdownItems() {
+        if (itemEquipmentTask != null) {
+            itemEquipmentTask.cancel();
+            itemEquipmentTask = null;
+        }
+
         if (itemRestrictionListener != null) {
             org.bukkit.event.HandlerList.unregisterAll(itemRestrictionListener);
             itemRestrictionListener = null;
@@ -321,6 +327,7 @@ public final class CustomPlugin extends JavaPlugin {
 
         itemRestrictionListener = new ItemRestrictionListener(customItemsService);
         itemBehaviorListener = new ItemBehaviorListener(this, customItemsService);
+        itemEquipmentTask = getServer().getScheduler().runTaskTimer(this, itemBehaviorListener::sampleEquipment, 20L, 20L);
 
         pluginManager.registerEvents(itemRestrictionListener, this);
         pluginManager.registerEvents(itemBehaviorListener, this);

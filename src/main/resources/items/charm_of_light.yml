@@ -1,0 +1,32 @@
+id: "customplugin:charm_of_light"
+enabled: true
+
+item:
+  material: PRISMARINE_CRYSTALS
+  meta:
+    name: "&e&lCharm of Light"
+    lore:
+      - "&7Illuminates the darkness."
+      - ""
+      - "&eHold in either hand to activate."
+      - "&ePassive: Night Vision"
+    glint: true
+    max-stack-size: 1
+
+properties:
+  rarity: RARE
+  category: CHARMS
+  prevent-crafting: true
+
+abilities:
+
+  - id: illumination
+    trigger: held_tick
+    cooldown: 5
+
+    behaviors:
+      - type: potion_effect
+        effect: "minecraft:night_vision"
+        duration: 20
+        amplifier: 0
+        particles: false

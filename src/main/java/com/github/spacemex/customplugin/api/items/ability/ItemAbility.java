@@ -18,10 +18,13 @@ public record ItemAbility(String id, ItemTrigger trigger, int cooldownSeconds, i
             throw new IllegalArgumentException("Invalid ability identifier: " + id);
         }
 
-        if (trigger != ItemTrigger.RIGHT_CLICK && trigger != ItemTrigger.LEFT_CLICK) {
-            throw new IllegalArgumentException("Abilities currently require a click trigger");
+        if (!trigger.supportsAbility()) {
+            throw new IllegalArgumentException("Unsupported ability trigger: " + trigger);
         }
 
+        if (!trigger.isClick() && consumeItem != 0) {
+            throw new IllegalArgumentException("Only click abilities support item consumption");
+        }
         if (cooldownSeconds < 0 || cooldownSeconds > 86_400) {
             throw new IllegalArgumentException("Cooldown must be between 0 and 86400 seconds");
         }

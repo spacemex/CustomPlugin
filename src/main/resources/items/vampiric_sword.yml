@@ -1,0 +1,59 @@
+id: "customplugin:vampiric_sword"
+enabled: true
+
+item:
+  material: NETHERITE_SWORD
+  meta:
+    name: "&4&lVampiric Sword"
+    lore:
+      - "&7Forged from corrupted souls."
+      - ""
+      - "&cLifesteal: 1 heart"
+      - "&cOn kill: Restore 2 hearts"
+      - "&eLifesteal cooldown: 3 seconds"
+
+    glint: true
+    unbreakable: true
+
+    enchantments:
+      "minecraft:sharpness": 5
+      "minecraft:looting": 3
+
+properties:
+  rarity: LEGENDARY
+  category: WEAPONS
+  prevent-renaming: true
+
+abilities:
+
+  - id: lifesteal
+    trigger: entity_damage
+    cooldown: 3
+
+    conditions:
+      minimum-missing-health: 2.0
+
+    behaviors:
+      - type: heal
+        amount: 2.0
+
+      - type: particle
+        particle: HEART
+        count: 5
+
+  - id: soul_harvest
+    trigger: entity_kill
+    cooldown: 5
+
+    conditions:
+      minimum-missing-health: 4.0
+
+    behaviors:
+      - type: heal
+        amount: 4.0
+
+      - type: sound
+        sound: "minecraft:entity.experience_orb.pickup"
+
+      - type: message
+        text: "&4Your sword absorbs another soul."

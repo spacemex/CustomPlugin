@@ -24,6 +24,7 @@ public final class ItemBehaviors {
     public static final ItemBehaviorType<PotionEffect> POTION_EFFECT;
     public static final ItemBehaviorType<Integer> GIVE_EXPERIENCE;
     public static final ItemBehaviorType<String> COMMAND;
+    public static final ItemBehaviorType<Double> DAMAGE;
 
     public static ItemBehavior<String> message(ItemTrigger trigger, String text) {
         return ItemBehavior.of(MESSAGE, trigger, text);
@@ -66,16 +67,26 @@ public final class ItemBehaviors {
         return register(id, value, triggers, false);
     }
 
+    public static ItemBehavior<Double> damage(ItemTrigger trigger, double amount) {
+        return ItemBehavior.of(DAMAGE, trigger, amount);
+    }
+
     static {
-        Set<ItemTrigger> abilityTriggers = Set.of(ItemTrigger.RIGHT_CLICK, ItemTrigger.LEFT_CLICK);
+        Set<ItemTrigger> clickTriggers = Set.of(ItemTrigger.RIGHT_CLICK, ItemTrigger.LEFT_CLICK);
+        Set<ItemTrigger> abilityTriggers = EnumSet.allOf(ItemTrigger.class);
+
+        abilityTriggers.removeIf(trigger -> !trigger.supportsAbility());
+
+        Set<ItemTrigger> rewardTriggers = Set.of(ItemTrigger.RIGHT_CLICK, ItemTrigger.LEFT_CLICK, ItemTrigger.ENTITY_KILL);
 
         MESSAGE = register("message", String.class, EnumSet.allOf(ItemTrigger.class));
         HEAL = register("heal", Double.class, abilityTriggers, true);
         SOUND = register("sound", SoundBehaviorData.class, EnumSet.allOf(ItemTrigger.class));
         PARTICLE = register("particle", ParticleBehaviorData.class, EnumSet.allOf(ItemTrigger.class));
-        FEED = register("feed", FeedBehaviorData.class, abilityTriggers, true);
+        FEED = register("feed", FeedBehaviorData.class, clickTriggers, true);
         POTION_EFFECT = register("potion_effect", PotionEffect.class, abilityTriggers, true);
-        GIVE_EXPERIENCE = register("give_experience", Integer.class, abilityTriggers, true);
-        COMMAND = register("command", String.class, abilityTriggers, true);
+        GIVE_EXPERIENCE = register("give_experience", Integer.class, rewardTriggers, true);
+        COMMAND = register("command", String.class, rewardTriggers, true);
+        DAMAGE = register("damage", Double.class, Set.of(ItemTrigger.ENTITY_DAMAGE, ItemTrigger.PROJECTILE_DAMAGE), true);
     }
 }

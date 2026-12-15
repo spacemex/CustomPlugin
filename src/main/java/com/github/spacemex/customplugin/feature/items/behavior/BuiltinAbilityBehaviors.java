@@ -11,6 +11,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.plugin.Plugin;
@@ -79,6 +80,12 @@ public final class BuiltinAbilityBehaviors {
                 BuiltinAbilityBehaviors::deserializeCommand,
                 BuiltinAbilityBehaviors::validateCommand,
                 (context, command) -> executeCommand(plugin, context, command));
+
+        registry.register(plugin,
+                ItemBehaviors.DAMAGE,
+                BuiltinAbilityBehaviors::deserializeDamage,
+                BuiltinAbilityBehaviors::validateDamage,
+                BuiltinAbilityBehaviors::damage);
     }
 
     private static double deserializeHeal(Map<String, Object> parameters) {
@@ -280,6 +287,37 @@ public final class BuiltinAbilityBehaviors {
         float saturation = Math.min(newFood, player.getSaturation() + data.saturation());
 
         player.setSaturation(saturation);
+    }
+
+    private static double deserializeDamage(Map<String, Object> parameters) {
+        validateFields(parameters, Set.of("amount"));
+        return decimal(parameters.get("amount")).doubleValue();
+    }
+
+    private static void validateDamage(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0.0 || amount > 1024.0) {
+            throw new IllegalArgumentException("Invalid additional damage amount");
+        }
+    }
+
+    private static void damage(ItemBehaviorContext context, double amount) {
+        if (!context.isAbility()) {
+            return;
+        }
+
+        var target = context.target().orElse(null);
+
+        if (!(target instanceof LivingEntity living)) {
+            return;
+        }
+
+        var player = context.player();
+
+        if (!living.isValid() || living.isDead() || living.equals(player) || !living.getWorld().equals(player.getWorld())) {
+            return;
+        }
+
+        living.damage(amount, player);
     }
 
     private static BigDecimal decimal(Object value) {

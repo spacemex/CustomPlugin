@@ -1,0 +1,42 @@
+id: "customplugin:guardian_chestplate"
+enabled: true
+
+item:
+  material: DIAMOND_CHESTPLATE
+  meta:
+    name: "&6&lGuardian Chestplate"
+    lore:
+      - "&7Protects its wearer during combat."
+      - ""
+      - "&6Resistance II for 5 seconds when damaged."
+      - "&eCooldown: 30 seconds"
+    glint: true
+
+    enchantments:
+      "minecraft:protection": 4
+
+properties:
+  rarity: LEGENDARY
+  category: ARMOR
+  prevent-renaming: true
+
+abilities:
+
+  - id: guardian
+    trigger: damage_taken
+    cooldown: 30
+
+    conditions:
+      missing-potion-effect: "minecraft:resistance"
+
+    behaviors:
+      - type: potion_effect
+        effect: "minecraft:resistance"
+        duration: 5
+        amplifier: 1
+
+      - type: sound
+        sound: "minecraft:item.shield.block"
+
+      - type: message
+        text: "&6Your Guardian armor protects you!"

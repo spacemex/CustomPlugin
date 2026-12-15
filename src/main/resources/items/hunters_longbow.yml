@@ -1,0 +1,48 @@
+id: "customplugin:hunters_longbow"
+enabled: true
+
+item:
+  material: BOW
+  meta:
+    name: "&2&lHunter's Longbow"
+    lore:
+      - "&7A weapon for experienced hunters."
+      - ""
+      - "&aRanged lifesteal: 1 heart"
+      - "&eCooldown: 5 seconds"
+    unbreakable: true
+
+    enchantments:
+      "minecraft:power": 5
+
+properties:
+  rarity: EPIC
+  category: WEAPONS
+
+abilities:
+
+  - id: hunters_vitality
+    trigger: projectile_damage
+    cooldown: 5
+
+    conditions:
+      minimum-missing-health: 2.0
+
+    behaviors:
+      - type: heal
+        amount: 2.0
+
+      - type: particle
+        particle: HEART
+        count: 5
+
+  - id: hunters_reward
+    trigger: entity_kill
+    cooldown: 2
+
+    behaviors:
+      - type: give_experience
+        amount: 5
+
+      - type: message
+        text: "&aYour hunt was successful!"

@@ -1,0 +1,40 @@
+id: "customplugin:windwalker_boots"
+enabled: true
+
+item:
+  material: NETHERITE_BOOTS
+  meta:
+    name: "&b&lWindwalker Boots"
+    lore:
+      - "&7Become one with the wind."
+      - ""
+      - "&bPassive: Speed I"
+      - "&bPassive: Jump Boost I"
+
+    enchantments:
+      "minecraft:feather_falling": 4
+
+properties:
+  rarity: LEGENDARY
+  category: ARMOR
+  prevent-renaming: true
+
+abilities:
+
+  - id: windwalker
+    trigger: equipped_tick
+    cooldown: 2
+
+    behaviors:
+
+      - type: potion_effect
+        effect: "minecraft:speed"
+        duration: 4
+        amplifier: 0
+        particles: false
+
+      - type: potion_effect
+        effect: "minecraft:jump_boost"
+        duration: 4
+        amplifier: 0
+        particles: false

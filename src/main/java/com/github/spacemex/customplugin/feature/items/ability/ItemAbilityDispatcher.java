@@ -2,11 +2,13 @@ package com.github.spacemex.customplugin.feature.items.ability;
 
 import com.github.spacemex.customplugin.api.items.ability.ItemAbility;
 import com.github.spacemex.customplugin.api.items.behavior.ItemBehaviorContext;
+import com.github.spacemex.customplugin.api.items.behavior.ItemTrigger;
 import com.github.spacemex.customplugin.api.items.event.ItemAbilityActivateEvent;
 import com.github.spacemex.customplugin.feature.items.runtime.DefaultCustomItemsService;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -26,7 +28,8 @@ public final class ItemAbilityDispatcher {
     private final Plugin plugin;
     private final DefaultCustomItemsService items;
     private final Map<CooldownKey, Long> cooldowns = new HashMap<>();
-    private final Map<UUID, Object> pending = new HashMap<>();
+    private final Map<ActivationKey, Object> pending = new HashMap<>();
+    private boolean activating;
     private long lastCleanup = System.nanoTime();
 
     public ItemAbilityDispatcher(Plugin plugin, DefaultCustomItemsService items) {
@@ -35,7 +38,11 @@ public final class ItemAbilityDispatcher {
     }
 
     public void queue(ItemBehaviorContext context) {
-        if (context.hand() != EquipmentSlot.HAND || !(context.sourceEvent() instanceof PlayerInteractEvent)) {
+        if (activating || !plugin.isEnabled() || !context.trigger().supportsAbility() || context.slot() == null) {
+            return;
+        }
+
+        if (context.trigger().isClick() && (context.slot() != EquipmentSlot.HAND || !(context.sourceEvent() instanceof PlayerInteractEvent))) {
             return;
         }
 
@@ -46,11 +53,12 @@ public final class ItemAbilityDispatcher {
         }
 
         var player = context.player();
-        UUID playerId = player.getUniqueId();
+
+        ActivationKey key = new ActivationKey(player.getUniqueId(), context.item().id(), context.trigger(), context.slot());
 
         Object token = new Object();
 
-        if (pending.putIfAbsent(playerId, token) != null) {
+        if (pending.putIfAbsent(key, token) != null) {
             return;
         }
 
@@ -59,21 +67,24 @@ public final class ItemAbilityDispatcher {
 
         try {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
-                if (pending.get(playerId) != token) {
+                if (pending.get(key) != token) {
                     return;
                 }
+
+                activating = true;
 
                 try {
                     activate(context, heldSlot, worldId);
                 } catch (RuntimeException e) {
                     plugin.getLogger().log(Level.WARNING, "Ability activation failed for " + context.item().id(), e);
                 } finally {
-                    pending.remove(playerId, token);
+                    activating = false;
+                    pending.remove(key, token);
                 }
             });
 
         } catch (RuntimeException e) {
-            pending.remove(playerId, token);
+            pending.remove(key, token);
             throw e;
         }
     }
@@ -88,6 +99,7 @@ public final class ItemAbilityDispatcher {
         }
 
         var player = context.player();
+
         String failure = null;
 
         for (ItemAbility ability : context.item().abilities()) {
@@ -109,7 +121,7 @@ public final class ItemAbilityDispatcher {
 
             long remaining = remainingNanos(key, now);
 
-            if (remaining > 0) {
+            if (remaining > 0L) {
                 if (failure == null) {
                     long seconds = (long) Math.ceil(remaining / 1_000_000_000.0);
                     failure = "Ability on cooldown for " + seconds + "s.";
@@ -118,18 +130,15 @@ public final class ItemAbilityDispatcher {
                 continue;
             }
 
-            ItemStack current = player.getInventory().getItemInMainHand();
-
-            if (current.getAmount() < ability.consumeItem()) {
+            if (ability.consumeItem() > 0 && player.getInventory().getItemInMainHand().getAmount() < ability.consumeItem()) {
                 if (failure == null) {
-                    failure = "Not enough items to activate this ability.";
+                    failure = "Not enough items.";
                 }
 
                 continue;
             }
 
             for (var behavior : ability.behaviors()) {
-
                 items.behaviors().validate(behavior);
             }
 
@@ -146,7 +155,6 @@ public final class ItemAbilityDispatcher {
             }
 
             for (var behavior : ability.behaviors()) {
-
                 items.behaviors().validate(behavior);
             }
 
@@ -154,20 +162,23 @@ public final class ItemAbilityDispatcher {
                 return;
             }
 
-            current = player.getInventory().getItemInMainHand();
+            if (ability.consumeItem() > 0) {
+                ItemStack current = player.getInventory().getItemInMainHand();
 
-            if (current.getAmount() < ability.consumeItem()) {
-                return;
+                if (current.getAmount() < ability.consumeItem()) {
+                    return;
+                }
+
+                consume(abilityContext, current, ability.consumeItem());
             }
 
-            consume(abilityContext, current, ability.consumeItem());
             startCooldown(key, ability.cooldownSeconds());
             execute(abilityContext, ability);
 
             return;
         }
 
-        if (failure != null) {
+        if (failure != null && context.trigger().isClick()) {
             player.sendMessage(ChatColor.RED + failure);
         }
     }
@@ -179,7 +190,7 @@ public final class ItemAbilityDispatcher {
             return false;
         }
 
-        if (!player.getWorld().getUID().equals(worldId) || player.getInventory().getHeldItemSlot() != heldSlot) {
+        if (!player.getWorld().getUID().equals(worldId)) {
             return false;
         }
 
@@ -191,21 +202,43 @@ public final class ItemAbilityDispatcher {
             return false;
         }
 
-        if (context.sourceEvent() instanceof PlayerInteractEvent event) {
+        ItemTrigger trigger = context.trigger();
+
+        if (trigger.isClick()) {
+            if (player.getInventory().getHeldItemSlot() != heldSlot) {
+                return false;
+            }
+
+            if (!(context.sourceEvent() instanceof PlayerInteractEvent event)) {
+                return false;
+            }
+
             boolean airInteraction = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_AIR;
 
             if (!airInteraction && (event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY)) {
                 return false;
             }
+
+            ItemStack current = player.getInventory().getItemInMainHand();
+
+            return items.isCustomItem(current, context.item().id()) && current.equals(context.stack());
         }
 
-        ItemStack current = player.getInventory().getItemInMainHand();
-
-        if (current.getType().isAir() || current.getAmount() <= 0) {
+        if (context.sourceEvent() instanceof Cancellable event && event.isCancelled()) {
             return false;
         }
 
-        return items.isCustomItem(current, context.item().id()) && current.equals(context.stack());
+        if (trigger.requiresEquippedItem()) {
+            if (context.slot() == EquipmentSlot.HAND && player.getInventory().getHeldItemSlot() != heldSlot) {
+                return false;
+            }
+
+            ItemStack equipped = player.getInventory().getItem(context.slot());
+
+            return items.isCustomItem(equipped, context.item().id());
+        }
+
+        return items.identify(context.stack()).orElse(null) == context.item();
     }
 
     private void consume(ItemBehaviorContext context, ItemStack current, int amount) {
@@ -281,14 +314,22 @@ public final class ItemAbilityDispatcher {
     }
 
     public void cancelPending(UUID playerId) {
-        pending.remove(playerId);
+        pending.keySet().removeIf(key -> key.playerId().equals(playerId));
     }
 
     public void shutdown() {
         pending.clear();
         cooldowns.clear();
+        activating = false;
+    }
+
+    public boolean isActivating() {
+        return activating;
     }
 
     private record CooldownKey(UUID playerId, NamespacedKey itemId, String abilityId) {
+    }
+
+    private record ActivationKey(UUID playerId, NamespacedKey itemId, ItemTrigger trigger, EquipmentSlot slot) {
     }
 }

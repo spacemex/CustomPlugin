@@ -1,0 +1,37 @@
+id: "customplugin:storm_blade"
+enabled: true
+
+item:
+  material: DIAMOND_SWORD
+  meta:
+    name: "&b&lStorm Blade"
+    lore:
+      - "&7A blade charged with storm energy."
+      - ""
+      - "&bAttempts to deal 4 additional damage."
+      - "&eCooldown: 5 seconds"
+    glint: true
+
+properties:
+  rarity: EPIC
+  category: WEAPONS
+  prevent-renaming: true
+
+abilities:
+
+  - id: storm_strike
+    trigger: entity_damage
+    cooldown: 5
+
+    behaviors:
+      - type: damage
+        amount: 4.0
+
+      - type: particle
+        particle: ELECTRIC_SPARK
+        count: 20
+
+      - type: sound
+        sound: "minecraft:entity.lightning_bolt.thunder"
+        volume: 0.5
+        pitch: 1.5
